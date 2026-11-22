@@ -97,7 +97,8 @@ export async function POST(req: NextRequest) {
     let expectedRevision: number;
 
     const supabaseConfigured = Boolean(
-      process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+      process.env.NEXT_PUBLIC_SUPABASE_URL &&
+      (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
     );
 
     let authenticatedUser: { id: string; email?: string } | null = null;

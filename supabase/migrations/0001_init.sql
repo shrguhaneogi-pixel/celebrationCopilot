@@ -21,7 +21,7 @@ CREATE POLICY "Users can only read own events"
 ON public.events
 FOR SELECT
 TO authenticated
-USING (auth.uid() = user_id);
+USING ((select auth.uid()) = user_id);
 
 -- 5. RLS Policy: INSERT (Insert only with caller's auth.uid())
 DROP POLICY IF EXISTS "Users can only insert own events" ON public.events;
@@ -29,7 +29,7 @@ CREATE POLICY "Users can only insert own events"
 ON public.events
 FOR INSERT
 TO authenticated
-WITH CHECK (auth.uid() = user_id);
+WITH CHECK ((select auth.uid()) = user_id);
 
 -- 6. RLS Policy: UPDATE (Update only own events; prevents owner reassignment)
 DROP POLICY IF EXISTS "Users can only update own events" ON public.events;
@@ -37,8 +37,8 @@ CREATE POLICY "Users can only update own events"
 ON public.events
 FOR UPDATE
 TO authenticated
-USING (auth.uid() = user_id)
-WITH CHECK (auth.uid() = user_id);
+USING ((select auth.uid()) = user_id)
+WITH CHECK ((select auth.uid()) = user_id);
 
 -- 7. RLS Policy: DELETE (Delete only own events)
 DROP POLICY IF EXISTS "Users can only delete own events" ON public.events;
@@ -46,7 +46,11 @@ CREATE POLICY "Users can only delete own events"
 ON public.events
 FOR DELETE
 TO authenticated
-USING (auth.uid() = user_id);
+USING ((select auth.uid()) = user_id);
+
+-- Explicit grants for PostgREST Data API exposure
+GRANT ALL ON TABLE public.events TO authenticated;
+GRANT ALL ON TABLE public.events TO service_role;
 
 -- 8. Atomic Concurrency Update Function (Compare-and-Swap)
 -- Primary signature: update_event_plan(p_event_id, p_plan, p_expected_version)
@@ -94,3 +98,9 @@ BEGIN
   RETURNING *;
 END;
 $$;
+
+-- Explicit function grants for stored procedures
+GRANT EXECUTE ON FUNCTION update_event_plan(UUID, JSONB, INT) TO authenticated;
+GRANT EXECUTE ON FUNCTION update_event_plan(UUID, JSONB, INT) TO service_role;
+GRANT EXECUTE ON FUNCTION update_event_plan(UUID, INT, JSONB) TO authenticated;
+GRANT EXECUTE ON FUNCTION update_event_plan(UUID, INT, JSONB) TO service_role;

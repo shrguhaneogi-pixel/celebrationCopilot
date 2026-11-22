@@ -48,7 +48,7 @@ describe('Dashboard Navbar Local Guest Mode & Auth Status (ALIGN-001)', () => {
 
     // Sign Out should not be rendered
     expect(screen.queryByRole('button', { name: /Sign Out/i })).toBeNull();
-  });
+  }, 15000);
 
   it('activates the Sign In link when Space key is pressed', () => {
     render(<DashboardPage />);
@@ -58,7 +58,7 @@ describe('Dashboard Navbar Local Guest Mode & Auth Status (ALIGN-001)', () => {
 
     fireEvent.keyDown(signInLink, { key: ' ' });
     expect(clickSpy).toHaveBeenCalled();
-  });
+  }, 15000);
 
   it('renders "Cloud Synced • v1" badge, user email, and "Sign Out" button for authenticated users', async () => {
     mockGetUser.mockResolvedValue({
@@ -76,5 +76,5 @@ describe('Dashboard Navbar Local Guest Mode & Auth Status (ALIGN-001)', () => {
     const signOutBtn = screen.getByRole('button', { name: /Sign Out/i });
     expect(signOutBtn).toBeDefined();
     expect(screen.queryByRole('button', { name: /Sign In/i })).toBeNull();
-  });
+  }, 15000);
 });

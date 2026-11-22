@@ -47,5 +47,9 @@ next-env.d.ts
 
 # agent configurations
 .agents/
+agent/
 .claude/
 skills-lock.json
+
+# supabase temp files
+supabase/.temp/

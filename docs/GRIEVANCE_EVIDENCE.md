@@ -100,7 +100,7 @@ All 186 unit and integration tests across 16 test suites pass with 100% success 
 
 Evaluators can immediately verify the fix on the live application without needing test credentials:
 
-1. **Open Application:** Navigate to the live deployment URL: [https://celebration-copilot.vercel.app](https://celebration-copilot.vercel.app) in an incognito or fresh browser window.
+1. **Open Application:** Navigate to the live deployment URL: [https://celebration-opal.vercel.app/](https://celebration-opal.vercel.app/) in an incognito or fresh browser window.
 2. **Verify Local Guest Mode:** Check the top navbar. You will see:
    - `Local Mode • v1`
    - Active event: *Priya & Rahul's Traditional Bengali Wedding (Kolkata)*
