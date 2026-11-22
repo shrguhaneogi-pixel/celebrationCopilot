@@ -15,6 +15,18 @@ interface EventHeaderProps {
   plan?: EventPlan;
 }
 
+function formatDisplayDate(dateStr: string | null | undefined): string {
+  if (!dateStr) return 'Date TBD';
+  const match = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (match) {
+    const [, year, month, day] = match;
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const monthName = months[parseInt(month, 10) - 1] || month;
+    return `${parseInt(day, 10)} ${monthName} ${year}`;
+  }
+  return dateStr;
+}
+
 export function EventHeader({ plan: propPlan }: EventHeaderProps) {
   // Try to use canonical context if inside EventPlanProvider
   let contextPlan: EventPlan | undefined;
@@ -172,13 +184,7 @@ export function EventHeader({ plan: propPlan }: EventHeaderProps) {
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5 text-primary" />
-                {activePlan.eventDate
-                  ? new Date(activePlan.eventDate).toLocaleDateString('en-IN', {
-                      day: 'numeric',
-                      month: 'short',
-                      year: 'numeric',
-                    })
-                  : 'Date TBD'}
+                {formatDisplayDate(activePlan.eventDate)}
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Users className="w-3.5 h-3.5 text-primary" />

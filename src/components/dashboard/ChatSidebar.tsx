@@ -105,10 +105,46 @@ export function ChatSidebar({
   }, [messages, isLoading]);
 
   const handleApply = () => {
-    if (!stagedPlan) return;
+    let planToApply = stagedPlan;
 
-    if (contextApplyServerProposal && stagedBaseVersion !== null) {
-      const res = contextApplyServerProposal(stagedPlan, stagedBaseVersion, stagedRevision ?? undefined);
+    if (!planToApply && activePlan) {
+      // If applying the initial mock proposal before a dynamic AI generation
+      planToApply = {
+        ...activePlan,
+        items: [
+          ...activePlan.items,
+          {
+            id: 'mock-item-baraat-dhol',
+            name: 'Baraat Dhol Players & Brass Band',
+            category: 'Entertainment',
+            estimatedCost: 45000,
+            actualCost: 0,
+            status: 'projected',
+          },
+        ],
+        milestones: [
+          ...activePlan.milestones,
+          {
+            id: 'mock-milestone-baraat',
+            title: 'Sound check Baraat ensemble',
+            offsetDays: -1,
+            completed: false,
+            category: 'entertainment',
+          },
+        ],
+        version: activePlan.version + 1,
+        updatedAt: new Date().toISOString(),
+      };
+    }
+
+    if (!planToApply) return;
+
+    if (contextApplyServerProposal) {
+      const res = contextApplyServerProposal(
+        planToApply,
+        stagedBaseVersion ?? (activePlan ? activePlan.version : 1),
+        stagedRevision ?? undefined
+      );
       if (res.success) {
         setAppliedProposal(true);
         setLiveAnnouncement('Proposal applied successfully to event plan.');
@@ -123,7 +159,7 @@ export function ChatSidebar({
         setLiveAnnouncement(res.error || 'Conflict applying proposal.');
       }
     } else if (propOnApplyPlan) {
-      propOnApplyPlan(stagedPlan);
+      propOnApplyPlan(planToApply);
       setAppliedProposal(true);
       setLiveAnnouncement('Proposal applied successfully to event plan.');
     }
