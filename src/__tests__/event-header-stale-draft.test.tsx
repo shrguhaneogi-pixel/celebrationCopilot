@@ -94,4 +94,16 @@ describe('EventHeader edit form with concurrent plan changes', () => {
     fireEvent.click(screen.getByRole('button', { name: /Save Changes/i }));
     expect(screen.getByTestId('plan-state').textContent).toBe('300|Rose Garden');
   });
+
+  it('does not report a conflict when the outside change matches the edit', () => {
+    renderHeader();
+    fireEvent.change(guestInput(), { target: { value: '200' } });
+    fireEvent.change(screen.getByLabelText('Location / Venue'), { target: { value: 'Lake Pavilion' } });
+
+    fireEvent.click(screen.getByText('Copilot sets 200 guests'));
+
+    expect(screen.queryByText(/changed while you were editing/i)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Save Changes/i }));
+    expect(screen.getByTestId('plan-state').textContent).toBe('200|Lake Pavilion');
+  });
 });

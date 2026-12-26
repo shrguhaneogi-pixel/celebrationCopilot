@@ -83,10 +83,10 @@ export function EventHeader({ plan: propPlan }: EventHeaderProps) {
 
   const latest = activePlan ? editFieldsFromPlan(activePlan) : null;
 
-  // Untouched fields follow plan changes made while the form is open.
+  // Untouched fields, and fields already matching the new value, follow plan changes made while editing.
   if (isEditing && editBase && latest) {
     const refreshable = EDIT_FIELD_KEYS.filter(
-      (key) => latest[key] !== editBase[key] && draft[key] === editBase[key]
+      (key) => latest[key] !== editBase[key] && (draft[key] === editBase[key] || draft[key] === latest[key])
     );
     if (refreshable.length > 0) {
       const nextBase = { ...editBase };
