@@ -163,7 +163,9 @@ function DashboardContent() {
       >
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-10">
           <main className={`min-w-0 space-y-8 ${mobileChatOpen ? 'hidden lg:block' : 'block'}`}>
-            {activeView !== 'invitation' && <EventHeader />}
+            <div hidden={activeView === 'invitation'}>
+              <EventHeader />
+            </div>
             {activeView === 'timeline' && <TimelineTracker />}
             {activeView === 'budget' && <BudgetTracker />}
             {activeView === 'vendors' && <VendorTracker />}
