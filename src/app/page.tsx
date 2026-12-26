@@ -2,238 +2,155 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { EventPlanProvider, useEventPlan } from '@/context/EventPlanContext';
-import { EventHeader } from '@/components/dashboard/EventHeader';
-import { BudgetTracker } from '@/components/dashboard/BudgetTracker';
-import { TimelineTracker } from '@/components/dashboard/TimelineTracker';
-import { VendorTracker } from '@/components/dashboard/VendorTracker';
-import { ChatSidebar } from '@/components/dashboard/ChatSidebar';
-import { PlanExportModal } from '@/components/dashboard/PlanExportModal';
-import { Badge } from '@/components/ui/badge';
+import { useRouter } from 'next/navigation';
+import { Logo } from '@/components/brand/Logo';
 import { Button } from '@/components/ui/button';
-import { Sparkles, DollarSign, Calendar, Users, MessageSquare, AlertCircle, X, RotateCcw, LogIn, LogOut, Download } from 'lucide-react';
-import { MOCK_CHAT_HISTORY } from '@/lib/mock-data';
+import { BudgetIcon, CopilotIcon, InvitesIcon, TimelineIcon } from '@/components/icons';
 
-function DashboardContent() {
-  const { plan, userEmail, signOut, error, clearError, resetPlan } = useEventPlan();
-  const [activeTab, setActiveTab] = useState<'budget' | 'timeline' | 'vendors'>('budget');
-  const [mobileChatOpen, setMobileChatOpen] = useState(false);
-  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+const SAMPLE_MILESTONES = [
+  { label: 'Book the venue', when: '90 days before', done: true },
+  { label: 'Confirm catering menu', when: '45 days before', done: true },
+  { label: 'Send invitations', when: '30 days before', done: false },
+];
 
+const SAMPLE_BUDGET = [
+  { label: 'Venue', share: 42 },
+  { label: 'Catering', share: 31 },
+  { label: 'Music', share: 12 },
+];
+
+function SampleCard({
+  icon,
+  title,
+  children,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="min-h-screen bg-background text-foreground antialiased flex flex-col print:min-h-0 print:block print:bg-white print:text-black">
-      {/* Top Application Navbar */}
-      <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur-sm print:hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center font-bold text-sm shadow-sm">
-              <Sparkles className="w-4 h-4" />
-            </div>
-            <div>
-              <span className="font-bold text-sm tracking-tight text-foreground">
-                Celebration Copilot
-              </span>
-              <span className="hidden sm:inline-block ml-2 text-xs text-muted-foreground">
-                Reactive Event Planner
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {userEmail && (
-              <span className="text-xs text-muted-foreground hidden md:inline-block px-1">
-                {userEmail}
-              </span>
-            )}
-
-            <Badge variant="outline" className="text-xs font-mono font-medium hidden sm:inline-flex">
-              {userEmail ? 'Cloud Synced' : 'Local Mode'} • v{plan.version}
-            </Badge>
-
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={resetPlan}
-              className="text-xs h-7 px-2 text-muted-foreground hover:text-foreground cursor-pointer inline-flex items-center gap-1"
-              title="Reset plan to initial state"
-              aria-label="Reset plan to initial state"
-            >
-              <RotateCcw className="w-3 h-3" />
-              <span className="hidden md:inline">Reset</span>
-            </Button>
-
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setIsExportModalOpen(true)}
-              className="text-xs h-7 px-2.5 font-medium cursor-pointer inline-flex items-center gap-1.5"
-              title="Export or print event plan"
-              aria-label="Export Plan"
-              onKeyDown={(e) => {
-                if (e.key === ' ' || e.key === 'Enter') {
-                  e.preventDefault();
-                  setIsExportModalOpen(true);
-                }
-              }}
-            >
-              <Download className="w-3.5 h-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Export Plan</span>
-            </Button>
-
-            {userEmail ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={signOut}
-                className="text-xs h-7 px-2 text-muted-foreground hover:text-foreground cursor-pointer inline-flex items-center gap-1"
-                title="Sign out of your account"
-                aria-label="Sign Out"
-              >
-                <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">Sign Out</span>
-              </Button>
-            ) : (
-              <Link
-                href="/login"
-                role="button"
-                className="text-xs h-7 px-2 font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded-md transition-colors cursor-pointer inline-flex items-center gap-1"
-                title="Sign in to your account"
-                aria-label="Sign In"
-                onKeyDown={(e) => {
-                  if (e.key === ' ') {
-                    e.preventDefault();
-                    e.currentTarget.click();
-                  }
-                }}
-              >
-                <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">Sign In</span>
-              </Link>
-            )}
-
-            {/* Mobile Chat Toggle Button */}
-            <button
-              type="button"
-              onClick={() => setMobileChatOpen(!mobileChatOpen)}
-              aria-label={mobileChatOpen ? 'Close Planning AI chat and view plan' : 'Open Planning AI chat'}
-              aria-expanded={mobileChatOpen}
-              className="lg:hidden p-2 rounded-md border border-border bg-card text-foreground hover:bg-muted text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <MessageSquare className="w-3.5 h-3.5 text-primary" />
-              <span>{mobileChatOpen ? 'View Plan' : 'Planning AI'}</span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Global Invariant Error Banner */}
-      {error && (
-        <div role="alert" className="bg-destructive/10 border-b border-destructive/20 text-destructive text-xs py-2 px-4 flex items-center justify-between max-w-7xl mx-auto w-full print:hidden">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-          <button
-            type="button"
-            onClick={clearError}
-            className="text-destructive hover:opacity-80 p-1 cursor-pointer"
-            aria-label="Dismiss error notification"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      )}
-
-      {/* Main Container */}
-      <div className={`flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6 ${isExportModalOpen ? 'print:hidden' : ''}`}>
-        {/* Hero Event Overview Header */}
-        <EventHeader />
-
-        {/* Dashboard Content Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Main Planner Panel (8 columns) */}
-          <main className={`lg:col-span-8 space-y-4 ${mobileChatOpen ? 'hidden lg:block' : 'block'}`}>
-            {/* Navigation Tabs */}
-            <nav role="tablist" className="flex items-center gap-1 border-b border-border pb-2 overflow-x-auto" aria-label="Dashboard sections">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'budget'}
-                onClick={() => setActiveTab('budget')}
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  activeTab === 'budget'
-                    ? 'bg-primary text-primary-foreground shadow-xs'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-                }`}
-              >
-                <DollarSign className="w-3.5 h-3.5" />
-                Budget Breakdown
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'timeline'}
-                onClick={() => setActiveTab('timeline')}
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  activeTab === 'timeline'
-                    ? 'bg-primary text-primary-foreground shadow-xs'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-                }`}
-              >
-                <Calendar className="w-3.5 h-3.5" />
-                Milestone Timeline
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'vendors'}
-                onClick={() => setActiveTab('vendors')}
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  activeTab === 'vendors'
-                    ? 'bg-primary text-primary-foreground shadow-xs'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-                }`}
-              >
-                <Users className="w-3.5 h-3.5" />
-                Vendor Checklist
-              </button>
-            </nav>
-
-            {/* Active Tab View */}
-            {activeTab === 'budget' && <BudgetTracker />}
-            {activeTab === 'timeline' && <TimelineTracker />}
-            {activeTab === 'vendors' && <VendorTracker />}
-          </main>
-
-          {/* Conversational Copilot Sidebar (4 columns) */}
-          <aside className={`lg:col-span-4 sticky top-20 ${mobileChatOpen ? 'block' : 'hidden lg:block'}`}>
-            <ChatSidebar initialMessages={MOCK_CHAT_HISTORY} />
-          </aside>
-        </div>
+    <li className="rounded-card border border-border bg-card p-6 text-left">
+      <div className="flex items-center justify-between">
+        <span className="inline-flex items-center gap-2.5 text-sm font-medium">
+          {icon}
+          {title}
+        </span>
+        <span className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Sample</span>
       </div>
-
-      {/* Plan Export & Printable View Modal */}
-      <PlanExportModal
-        isOpen={isExportModalOpen}
-        onClose={() => setIsExportModalOpen(false)}
-      />
-
-      {/* Footer */}
-      <footer className="border-t border-border mt-auto py-4 text-center text-xs text-muted-foreground print:hidden">
-        <p>
-          Celebration Copilot • Deterministic Reactive State Engine • One Canonical EventPlan
-        </p>
-      </footer>
-    </div>
+      <div className="mt-6">{children}</div>
+    </li>
   );
 }
 
-export default function DashboardPage() {
+export default function LandingPage() {
+  const router = useRouter();
+  const [prompt, setPrompt] = useState('');
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = prompt.trim();
+    router.push(trimmed ? `/plan?prompt=${encodeURIComponent(trimmed)}` : '/plan');
+  };
+
   return (
-    <EventPlanProvider>
-      <DashboardContent />
-    </EventPlanProvider>
+    <div className="min-h-screen flex flex-col">
+      <header className="mx-auto flex h-20 w-full max-w-6xl items-center justify-between px-5 sm:px-8">
+        <Link href="/" aria-label="Celebration Copilot home" className="rounded-md">
+          <Logo />
+        </Link>
+        <nav aria-label="Primary" className="flex items-center gap-1 text-sm">
+          <Link href="/login" className="rounded-full px-4 py-2 text-muted-foreground transition-colors hover:text-foreground">
+            Sign in
+          </Link>
+          <Link
+            href="/plan"
+            className="rounded-full border border-border bg-card px-4 py-2 font-medium transition-colors hover:bg-muted"
+          >
+            Open planner
+          </Link>
+        </nav>
+      </header>
+
+      <main className="mx-auto w-full max-w-6xl flex-1 px-5 sm:px-8">
+        <section className="mx-auto max-w-3xl pt-16 pb-20 text-center sm:pt-28 sm:pb-28">
+          <h1 className="font-display text-[2.6rem] leading-[1.08] font-medium text-balance sm:text-6xl lg:text-7xl">
+            Plan celebrations, effortlessly.
+          </h1>
+          <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+            Describe the event. Get a budget, timeline, and vendor list you can edit.
+          </p>
+
+          <form
+            action="/plan"
+            method="get"
+            onSubmit={handleSubmit}
+            className="mx-auto mt-10 flex max-w-2xl items-center gap-2 rounded-full border border-border bg-card p-1.5 pl-5 transition-shadow focus-within:shadow-sunset focus-within:border-ink/30 sm:mt-12"
+          >
+            <label htmlFor="landing-prompt" className="sr-only">
+              Describe your event
+            </label>
+            <input
+              id="landing-prompt"
+              name="prompt"
+              type="text"
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              maxLength={500}
+              autoComplete="off"
+              placeholder="A garden wedding for 120 guests in October"
+              className="h-11 min-w-0 flex-1 bg-transparent text-[15px] placeholder:text-muted-foreground focus:outline-none"
+            />
+            <Button type="submit" variant="sunset" size="lg" className="shrink-0 px-5 sm:px-7">
+              <CopilotIcon size={18} />
+              Plan
+            </Button>
+          </form>
+        </section>
+
+        <ul aria-label="Sample plan previews" className="grid gap-5 pb-24 md:grid-cols-3">
+          <SampleCard icon={<TimelineIcon />} title="Timeline">
+            <ol className="space-y-4">
+              {SAMPLE_MILESTONES.map((m) => (
+                <li key={m.label} className="flex items-start gap-3">
+                  <span
+                    aria-hidden="true"
+                    className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${m.done ? 'bg-sunset' : 'border border-ink/40'}`}
+                  />
+                  <span>
+                    <span className="block text-sm">{m.label}</span>
+                    <span className="block text-xs text-muted-foreground">{m.when}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </SampleCard>
+
+          <SampleCard icon={<BudgetIcon />} title="Budget">
+            <dl className="space-y-4">
+              {SAMPLE_BUDGET.map((b) => (
+                <div key={b.label}>
+                  <div className="flex justify-between text-sm">
+                    <dt>{b.label}</dt>
+                    <dd className="tabular-nums text-muted-foreground">{b.share}%</dd>
+                  </div>
+                  <div aria-hidden="true" className="mt-2 h-1 rounded-full bg-muted">
+                    <div className="h-full rounded-full bg-sunset" style={{ width: `${b.share}%` }} />
+                  </div>
+                </div>
+              ))}
+            </dl>
+          </SampleCard>
+
+          <SampleCard icon={<InvitesIcon />} title="Invitation">
+            <div className="rounded-xl border border-border bg-background px-5 py-7 text-center">
+              <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">Together with their families</p>
+              <p className="font-display mt-3 text-2xl">Maya &amp; Arjun</p>
+              <div aria-hidden="true" className="mx-auto mt-4 h-px w-10 bg-sunset" />
+              <p className="mt-4 text-xs text-muted-foreground">18 October, Udaipur</p>
+            </div>
+          </SampleCard>
+        </ul>
+      </main>
+    </div>
   );
 }

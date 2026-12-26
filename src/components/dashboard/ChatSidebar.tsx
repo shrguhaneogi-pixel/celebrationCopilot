@@ -8,6 +8,7 @@ import { MockChatMessage } from '@/lib/mock-data';
 import { EventPlan, EventPlanSchema } from '@/domain/event-plan.schema';
 import { formatCurrency } from '@/lib/utils';
 import { useEventPlan } from '@/context/EventPlanContext';
+import { normalizeChatMessage } from '@/lib/chat-messages';
 import { Bot, Send, Sparkles, PlusCircle, Check, ArrowRight, ShieldAlert, Loader2, RotateCcw } from 'lucide-react';
 
 interface ChatSidebarProps {
@@ -15,6 +16,8 @@ interface ChatSidebarProps {
   currency?: string;
   currentPlan?: EventPlan;
   onApplyPlan?: (newPlan: EventPlan) => void;
+  /** Pre-fills the input without sending. */
+  draftPrompt?: string;
 }
 
 const CHAT_STORAGE_KEY = 'celebration_copilot_chat_history';
@@ -24,6 +27,7 @@ export function ChatSidebar({
   currency: propCurrency,
   currentPlan: propPlan,
   onApplyPlan: propOnApplyPlan,
+  draftPrompt,
 }: ChatSidebarProps) {
   let contextPlan: ReturnType<typeof useEventPlan>['plan'] | undefined;
   let contextEventId: string | null | undefined;
@@ -52,7 +56,7 @@ export function ChatSidebar({
         if (stored) {
           const parsed = JSON.parse(stored);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            return parsed;
+            return parsed.map(normalizeChatMessage);
           }
         }
       } catch {
@@ -62,6 +66,11 @@ export function ChatSidebar({
     return initialMessages;
   });
   const [inputVal, setInputVal] = useState('');
+  const [consumedDraft, setConsumedDraft] = useState('');
+  if (draftPrompt && draftPrompt !== consumedDraft) {
+    setConsumedDraft(draftPrompt);
+    setInputVal(draftPrompt);
+  }
   const [isLoading, setIsLoading] = useState(false);
   const [stagedPlan, setStagedPlan] = useState<EventPlan | null>(null);
   const [stagedBaseVersion, setStagedBaseVersion] = useState<number | null>(null);
@@ -152,7 +161,8 @@ export function ChatSidebar({
         const errorMsg: MockChatMessage = {
           id: `conflict-${Date.now()}`,
           sender: 'assistant',
-          text: `⚠️ ${res.error || 'Failed to apply proposal due to state conflict.'}`,
+          text: res.error || 'Failed to apply proposal due to state conflict.',
+          isError: true,
           timestamp: 'Just now',
         };
         setMessages((prev) => [...prev, errorMsg]);
@@ -269,7 +279,8 @@ export function ChatSidebar({
         const errorReply: MockChatMessage = {
           id: `reply-${Date.now()}`,
           sender: 'assistant',
-          text: `⚠️ ${data.error || 'Unable to apply proposal. Your plan was preserved.'}`,
+          text: data.error || 'Unable to apply proposal. Your plan was preserved.',
+          isError: true,
           timestamp: 'Just now',
         };
         setMessages((prev) => [...prev, errorReply]);
@@ -280,7 +291,8 @@ export function ChatSidebar({
       const errorReply: MockChatMessage = {
         id: `reply-${Date.now()}`,
         sender: 'assistant',
-        text: `⚠️ ${errorMsg}. Your plan was preserved.`,
+        text: `${errorMsg}. Your plan was preserved.`,
+        isError: true,
         timestamp: 'Just now',
       };
       setMessages((prev) => [...prev, errorReply]);
@@ -347,11 +359,12 @@ export function ChatSidebar({
       <CardContent className="flex-1 overflow-y-auto p-4 space-y-3.5 text-xs">
         {messages.map((msg) => {
           const isUser = msg.sender === 'user';
-          const isErrorMsg = msg.text.startsWith('⚠️');
+          const isErrorMsg = msg.isError === true;
 
           return (
             <div key={msg.id} className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}>
               <div
+                data-error={isErrorMsg ? 'true' : undefined}
                 className={`max-w-[85%] rounded-xl px-3.5 py-2.5 shadow-xs ${
                   isUser
                     ? 'bg-primary text-primary-foreground rounded-tr-none'

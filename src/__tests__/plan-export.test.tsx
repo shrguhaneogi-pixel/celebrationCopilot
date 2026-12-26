@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import DashboardPage from '@/app/page';
+import DashboardPage from '@/app/plan/page';
 import {
   PlanExportModal,
   generatePlanSummaryText,

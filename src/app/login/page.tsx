@@ -34,6 +34,7 @@ export default function LoginPage() {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
+          options: { emailRedirectTo: `${window.location.origin}/plan` },
         });
 
         if (error) {
@@ -42,7 +43,7 @@ export default function LoginPage() {
         }
 
         if (data.session) {
-          router.push('/');
+          router.push('/plan');
           router.refresh();
         } else {
           setSuccessNotice('Account created! Please check your email for confirmation or sign in.');
@@ -59,7 +60,7 @@ export default function LoginPage() {
           return;
         }
 
-        router.push('/');
+        router.push('/plan');
         router.refresh();
       }
     } catch (err: unknown) {

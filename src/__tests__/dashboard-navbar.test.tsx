@@ -24,7 +24,7 @@ vi.mock('@/lib/supabase/client', () => ({
   }),
 }));
 
-import DashboardPage from '@/app/page';
+import DashboardPage from '@/app/plan/page';
 
 describe('Dashboard Navbar Local Guest Mode & Auth Status (ALIGN-001)', () => {
   beforeEach(() => {
