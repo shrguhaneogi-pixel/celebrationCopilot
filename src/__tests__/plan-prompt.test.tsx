@@ -71,4 +71,17 @@ describe('legacy persisted chat errors', () => {
     expect(message.textContent).not.toMatch(/\u26A0/);
     expect(message.closest('[data-error="true"]')).not.toBeNull();
   });
+
+  it('leaves user messages that start with a warning glyph untouched', () => {
+    const text = '\u26A0\uFE0F Budget is tight, cut the DJ';
+    localStorage.setItem(
+      'celebration_copilot_chat_history',
+      JSON.stringify([{ id: 'user-1', sender: 'user', text, timestamp: 'Just now' }])
+    );
+
+    render(<ChatSidebar currentPlan={INITIAL_EVENT_PLAN} />);
+
+    const message = screen.getByText(text);
+    expect(message.closest('[data-error="true"]')).toBeNull();
+  });
 });
