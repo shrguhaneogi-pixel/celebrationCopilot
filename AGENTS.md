@@ -19,6 +19,7 @@ The repository source of truth consists of:
 * [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md): Data contracts, mutation allowlists, security boundaries, and concurrency guards.
 * [`docs/DECISIONS.md`](./docs/DECISIONS.md): Architecture Decision Records (ADRs).
 * [`docs/TASKS.md`](./docs/TASKS.md): Evidence-backed implementation stage gates.
+* [`docs/design/DESIGN.md`](./docs/design/DESIGN.md): Design tokens, brand mark, iconography, and visual rules.
 
 If two requirements conflict across these documents, stop and report the conflict immediately instead of silently choosing one.
 
@@ -27,7 +28,7 @@ If two requirements conflict across these documents, stop and report the conflic
 ## 2. Approved Default Stack
 
 * **Fullstack Framework:** Next.js 15 App Router, React 19, and strict TypeScript in a single repository.
-* **Styling & UI:** Tailwind CSS v4 (`@import "tailwindcss";`), shadcn/ui components, Lucide icons (`lucide-react`).
+* **Styling & UI:** Tailwind CSS v4 (`@import "tailwindcss";`), shadcn/ui components, brand SVG components (`src/components/brand`, `src/components/icons`); `lucide-react` only for small utility glyphs. Follow [`docs/design/DESIGN.md`](./docs/design/DESIGN.md).
 * **Schema & Validation:** Zod schemas (`src/lib/domain/mutations.ts`); TypeScript types inferred from schemas where practical.
 * **Domain Engine:** Pure TypeScript functions for calculations and domain invariants (`src/lib/domain/engine.ts`).
 * **State Management:** Built-in React state / hooks (`useEventPlan`) with LocalStorage hydration for local-first workflows. Do not add Zustand unless a measured need and an ADR justify it.
@@ -75,12 +76,27 @@ If two requirements conflict across these documents, stop and report the conflic
 
 * **Zero-Cost Mandate:** Do not introduce paid services, credits, paid dependencies, or billing-triggering paths without explicit user approval.
 * **Repository Size Guard:** Tracked repository size must remain **strictly under 5.0 MB** (organizer upper limit is 10.0 MB). Always run `./scripts/check-size.sh` before staging commits.
-* **No Binary Assets:** Never commit raster images, binaries, mockups, or bundle dumps. Use vector SVGs via `lucide-react`.
+* **No Binary Assets:** Never commit raster images, binaries, mockups, or bundle dumps. Use vector SVGs (`src/components/icons`, `src/components/brand`, `lucide-react`).
 * **Clean Git Hygiene:** Strictly exclude `node_modules`, `.next`, `dist`, coverage reports, temporary logs, and real environment files from git tracking.
 
 ---
 
-## 6. Report Format After Each Task
+## 6. Visual Design Rules
+
+Full specification: [`docs/design/DESIGN.md`](./docs/design/DESIGN.md). Every UI change must match it.
+
+* **Tokens (defined in `src/app/globals.css`):** canvas `#F9F6F0`, ink and dark surfaces `#0B132B`, hairline borders `#E5E0D8` (1px solid), card surfaces `#FFFFFF` with 12-16px radius, Sunset Soiree gradient `linear-gradient(135deg, #FF5A5F 0%, #FF8243 50%, #FFC837 100%)` (`bg-sunset`).
+* **Fonts:** Playfair Display for display text (`font-display`), Inter with `"Segoe UI", system-ui` fallback for UI, both via `next/font/google`.
+* **Zero emojis** anywhere in UI, placeholders, headings, or copy.
+* **Minimal copy and negative space:** no redundant headings, filler taglines, or repeated card labels.
+* **Brand mark:** always the dual-C ribbon with four-pointed starburst (`Logo`, `LogoMark`, `src/app/icon.svg`).
+* **Icons:** 1.75px monoline components from `src/components/icons` with coral-to-gold sparks. Never embed screenshots or raster images.
+* **Gradient text colour:** midnight navy on the gradient, with hover and `focus-visible` states.
+* **Honest UI:** do not imply features without `EventPlan` data behind them; label illustrative samples.
+
+---
+
+## 7. Report Format After Each Task
 
 Every task completion report must provide:
 1. **What changed and why.**
