@@ -402,7 +402,7 @@ export function ChatSidebar({
                       {msg.proposalDiff.title}
                     </span>
                     {msg.proposalDiff.costDelta !== 0 && (
-                      <Badge variant="default" className="text-[10px] font-mono shrink-0 whitespace-nowrap">
+                      <Badge variant="default" className="text-[10px] font-sans tabular-nums shrink-0">
                         {msg.proposalDiff.costDelta > 0 ? '+' : ''}
                         {formatCurrency(msg.proposalDiff.costDelta, currency)}
                       </Badge>
@@ -501,7 +501,7 @@ export function ChatSidebar({
       {/* Input Composer */}
       <CardFooter className="p-3 border-t border-border">
         <form onSubmit={handleFormSubmit} className="w-full space-y-1.5">
-          <div className="flex gap-2">
+          <div className="flex items-end gap-2">
             <textarea
               rows={1}
               value={inputVal}
@@ -510,13 +510,14 @@ export function ChatSidebar({
               placeholder="Suggest an event change"
               disabled={isLocked}
               aria-label="Planning Copilot chat input"
-              className="text-xs w-full resize-none p-2 rounded-md border border-border bg-background text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary disabled:opacity-50 leading-relaxed max-h-24"
+              className="text-xs w-full resize-none p-2 rounded-md border border-border bg-background text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary disabled:opacity-50 leading-relaxed min-h-10 max-h-24"
             />
             <Button
               type="submit"
               size="sm"
+              variant={isLocked || !inputVal.trim() ? 'outline' : 'sunset'}
               disabled={isLocked || !inputVal.trim()}
-              className="h-auto px-3 cursor-pointer self-end"
+              className="h-10 w-10 shrink-0 p-0 cursor-pointer"
               aria-label="Send message"
             >
               {isLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}

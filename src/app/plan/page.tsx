@@ -67,7 +67,7 @@ function DashboardContent() {
               variant="ghost"
               size="sm"
               onClick={resetPlan}
-              className="text-xs h-7 px-2 text-muted-foreground hover:text-foreground cursor-pointer inline-flex items-center gap-1"
+              className="text-xs h-7 px-2 max-sm:h-10 max-sm:min-w-10 justify-center text-muted-foreground hover:text-foreground cursor-pointer inline-flex items-center gap-1"
               title="Reset plan to initial state"
               aria-label="Reset plan to initial state"
             >
@@ -79,7 +79,7 @@ function DashboardContent() {
               variant="outline"
               size="sm"
               onClick={() => setIsExportModalOpen(true)}
-              className="text-xs h-7 px-2.5 font-medium cursor-pointer inline-flex items-center gap-1.5"
+              className="text-xs h-7 px-2.5 max-sm:h-10 max-sm:min-w-10 justify-center font-medium cursor-pointer inline-flex items-center gap-1.5"
               title="Export or print event plan"
               aria-label="Export Plan"
               onKeyDown={(e) => {
@@ -98,7 +98,7 @@ function DashboardContent() {
                 variant="ghost"
                 size="sm"
                 onClick={signOut}
-                className="text-xs h-7 px-2 text-muted-foreground hover:text-foreground cursor-pointer inline-flex items-center gap-1"
+                className="text-xs h-7 px-2 max-sm:h-10 max-sm:min-w-10 justify-center text-muted-foreground hover:text-foreground cursor-pointer inline-flex items-center gap-1"
                 title="Sign out of your account"
                 aria-label="Sign Out"
               >
@@ -109,7 +109,7 @@ function DashboardContent() {
               <Link
                 href="/login"
                 role="button"
-                className="text-xs h-7 px-2 font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded-md transition-colors cursor-pointer inline-flex items-center gap-1"
+                className="text-xs h-7 px-2 max-sm:h-10 max-sm:min-w-10 justify-center font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded-md transition-colors cursor-pointer inline-flex items-center gap-1"
                 title="Sign in to your account"
                 aria-label="Sign In"
                 onKeyDown={(e) => {
@@ -130,7 +130,7 @@ function DashboardContent() {
               onClick={() => setMobileChatOpen(!mobileChatOpen)}
               aria-label={mobileChatOpen ? 'Close Planning AI chat and view plan' : 'Open Planning AI chat'}
               aria-expanded={mobileChatOpen}
-              className="lg:hidden h-8 px-3 rounded-full border border-border bg-card text-foreground hover:bg-muted text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+              className="lg:hidden h-10 px-3.5 rounded-full border border-border bg-card text-foreground hover:bg-muted text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
             >
               <CopilotIcon size={16} />
               <span>{mobileChatOpen ? 'View Plan' : 'Copilot'}</span>
@@ -163,7 +163,7 @@ function DashboardContent() {
       >
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-10">
           <main className={`min-w-0 space-y-8 ${mobileChatOpen ? 'hidden lg:block' : 'block'}`}>
-            <EventHeader />
+            {activeView !== 'invitation' && <EventHeader />}
             {activeView === 'timeline' && <TimelineTracker />}
             {activeView === 'budget' && <BudgetTracker />}
             {activeView === 'vendors' && <VendorTracker />}

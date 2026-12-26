@@ -72,11 +72,11 @@ export default function LandingPage() {
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 sm:px-8">
-        <section className="mx-auto max-w-3xl pt-16 pb-20 text-center sm:pt-28 sm:pb-28">
+        <section className="mx-auto max-w-3xl pt-14 pb-16 text-center sm:pt-20 sm:pb-20">
           <h1 className="font-display text-[2.6rem] leading-[1.08] font-medium text-balance sm:text-6xl lg:text-7xl">
             Plan celebrations, effortlessly.
           </h1>
-          <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+          <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-muted-foreground sm:max-w-none sm:text-lg sm:whitespace-nowrap">
             Describe the event. Get a budget, timeline, and vendor list you can edit.
           </p>
 
@@ -97,7 +97,7 @@ export default function LandingPage() {
               onChange={(e) => setPrompt(e.target.value)}
               maxLength={500}
               autoComplete="off"
-              placeholder="A garden wedding for 120 guests in October"
+              placeholder="Describe your event..."
               className="h-11 min-w-0 flex-1 bg-transparent text-[15px] placeholder:text-muted-foreground focus:outline-none"
             />
             <Button type="submit" variant="sunset" size="lg" className="shrink-0 px-5 sm:px-7">

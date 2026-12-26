@@ -116,12 +116,12 @@ export function BudgetTracker({
           title={`Click to cycle status (Current: ${label})`}
           aria-label={`Cycle status for item (Current: ${label})`}
         >
-          <Badge variant={variant}>{label} ⟳</Badge>
+          <Badge variant={variant} className="whitespace-nowrap">{label} ⟳</Badge>
         </button>
       );
     }
 
-    return <Badge variant={variant}>{label}</Badge>;
+    return <Badge variant={variant} className="whitespace-nowrap">{label}</Badge>;
   };
 
   const handleCreateItem = (e: React.FormEvent) => {
@@ -391,7 +391,7 @@ export function BudgetTracker({
 
         <CardContent className="p-0">
           <Table>
-            <TableHeader>
+            <TableHeader className="max-md:hidden">
               <TableRow>
                 <TableHead className="w-[35%]">Line Item & Notes</TableHead>
                 <TableHead>Category</TableHead>
@@ -486,35 +486,35 @@ export function BudgetTracker({
                 }
 
                 return (
-                  <TableRow key={item.id}>
-                    <TableCell className="font-medium">
+                  <TableRow key={item.id} className="max-md:grid max-md:grid-cols-2 max-md:items-center max-md:gap-x-3 max-md:gap-y-2 max-md:px-4 max-md:py-4">
+                    <TableCell className="font-medium max-md:col-span-2 max-md:p-0">
                       <p className="text-foreground font-semibold">{item.name}</p>
                       {item.notes && (
-                        <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-1">
+                        <p className="text-[11px] text-muted-foreground mt-0.5 md:line-clamp-1">
                           {item.notes}
                         </p>
                       )}
                     </TableCell>
-                    <TableCell>
-                      <span className="text-xs px-2 py-0.5 rounded bg-secondary text-secondary-foreground font-medium">
+                    <TableCell className="max-md:order-1 max-md:p-0">
+                      <span className="whitespace-nowrap text-xs px-2 py-0.5 rounded bg-secondary text-secondary-foreground font-medium">
                         {item.category}
                       </span>
                     </TableCell>
-                    <TableCell className="text-right text-muted-foreground font-mono">
+                    <TableCell className="text-right text-muted-foreground font-mono max-md:order-3 max-md:p-0 max-md:text-left max-md:text-xs max-md:before:mr-1.5 max-md:before:font-sans max-md:before:content-['Estimated']">
                       {formatCurrency(item.estimatedCost, currency)}
                     </TableCell>
-                    <TableCell className="text-right font-semibold font-mono text-foreground">
+                    <TableCell className="text-right font-semibold font-mono text-foreground max-md:order-4 max-md:p-0 max-md:text-xs max-md:before:mr-1.5 max-md:before:font-sans max-md:before:font-normal max-md:before:text-muted-foreground max-md:before:content-['Actual']">
                       {formatCurrency(item.actualCost, currency)}
                     </TableCell>
-                    <TableCell className="text-center">{getStatusBadge(item.status, item.id)}</TableCell>
+                    <TableCell className="text-center max-md:order-2 max-md:p-0 max-md:text-right">{getStatusBadge(item.status, item.id)}</TableCell>
                     {dispatchMutation && (
-                      <TableCell className="text-center">
-                        <div className="flex items-center justify-center gap-1">
+                      <TableCell className="text-center max-md:order-5 max-md:col-span-2 max-md:-my-1 max-md:p-0">
+                        <div className="flex items-center justify-center gap-1 max-md:justify-end">
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => handleStartEdit(item)}
-                            className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground cursor-pointer"
+                            className="h-7 w-7 max-md:h-10 max-md:w-10 p-0 text-muted-foreground hover:text-foreground cursor-pointer"
                             title="Edit line item"
                             aria-label={`Edit ${item.name}`}
                           >
@@ -524,7 +524,7 @@ export function BudgetTracker({
                             variant="ghost"
                             size="sm"
                             onClick={() => handleDeleteItem(item.id)}
-                            className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive cursor-pointer"
+                            className="h-7 w-7 max-md:h-10 max-md:w-10 p-0 text-muted-foreground hover:text-destructive cursor-pointer"
                             title="Delete line item"
                             aria-label={`Delete ${item.name}`}
                           >
