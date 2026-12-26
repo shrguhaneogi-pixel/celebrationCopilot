@@ -263,7 +263,7 @@ export function BudgetTracker({
           <p
             className={`text-xl font-bold mt-1 ${
               remainingBuffer >= 0
-                ? 'text-emerald-600 dark:text-emerald-400'
+                ? 'text-emerald-700 dark:text-emerald-400'
                 : 'text-destructive'
             }`}
           >

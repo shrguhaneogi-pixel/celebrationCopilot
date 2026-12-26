@@ -315,7 +315,7 @@ export function TimelineTracker({
                         onClick={() => handleToggleComplete(ms)}
                         className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded border cursor-pointer transition-colors ${
                           ms.completed
-                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
+                            ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30'
                             : 'bg-muted text-muted-foreground border-border hover:bg-muted/80'
                         }`}
                         title={ms.completed ? 'Mark as incomplete' : 'Mark as complete'}
@@ -335,7 +335,7 @@ export function TimelineTracker({
                         )}
                       </button>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
                         {ms.completed ? 'Completed' : 'Upcoming'}
                       </span>
                     )}
