@@ -486,7 +486,7 @@ export function BudgetTracker({
                 }
 
                 return (
-                  <TableRow key={item.id} className="max-md:grid max-md:grid-cols-2 max-md:items-center max-md:gap-x-3 max-md:gap-y-2 max-md:px-4 max-md:py-4">
+                  <TableRow key={item.id} className="max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:gap-x-3 max-md:gap-y-2 max-md:px-4 max-md:py-4">
                     <TableCell className="font-medium max-md:col-span-2 max-md:p-0">
                       <p className="text-foreground font-semibold">{item.name}</p>
                       {item.notes && (
@@ -495,8 +495,8 @@ export function BudgetTracker({
                         </p>
                       )}
                     </TableCell>
-                    <TableCell className="max-md:order-1 max-md:p-0">
-                      <span className="whitespace-nowrap text-xs px-2 py-0.5 rounded bg-secondary text-secondary-foreground font-medium">
+                    <TableCell className="max-md:order-1 max-md:min-w-0 max-md:p-0">
+                      <span title={item.category} className="inline-block max-w-full truncate align-middle whitespace-nowrap text-xs px-2 py-0.5 rounded bg-secondary text-secondary-foreground font-medium">
                         {item.category}
                       </span>
                     </TableCell>
