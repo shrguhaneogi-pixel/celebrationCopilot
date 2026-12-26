@@ -28,6 +28,31 @@ function formatDisplayDate(dateStr: string | null | undefined): string {
   return dateStr;
 }
 
+interface EditFields {
+  eventDate: string;
+  guestCount: string;
+  totalCap: string;
+  location: string;
+}
+
+const EDIT_FIELD_KEYS: (keyof EditFields)[] = ['eventDate', 'guestCount', 'totalCap', 'location'];
+
+const EDIT_FIELD_LABELS: Record<keyof EditFields, string> = {
+  eventDate: 'event date',
+  guestCount: 'guest count',
+  totalCap: 'target budget',
+  location: 'location',
+};
+
+function editFieldsFromPlan(plan: EventPlan): EditFields {
+  return {
+    eventDate: plan.eventDate || '',
+    guestCount: String(plan.guestCount),
+    totalCap: String(plan.totalCap),
+    location: plan.location || '',
+  };
+}
+
 export function EventHeader({ plan: propPlan }: EventHeaderProps) {
   // Try to use canonical context if inside EventPlanProvider
   let contextPlan: EventPlan | undefined;
@@ -49,13 +74,35 @@ export function EventHeader({ plan: propPlan }: EventHeaderProps) {
 
   // Edit Mode State
   const [isEditing, setIsEditing] = useState(false);
-  const [editDate, setEditDate] = useState(activePlan?.eventDate || '');
-  const [editGuests, setEditGuests] = useState(String(activePlan?.guestCount ?? ''));
-  const [editCap, setEditCap] = useState(String(activePlan?.totalCap ?? ''));
-  const [editLocation, setEditLocation] = useState(
-    activePlan ? (activePlan.location || '') : ''
+  const [draft, setDraft] = useState<EditFields>(() =>
+    activePlan ? editFieldsFromPlan(activePlan) : { eventDate: '', guestCount: '', totalCap: '', location: '' }
   );
+  // Plan values the draft was started from; used to detect changes made elsewhere while editing.
+  const [editBase, setEditBase] = useState<EditFields | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
+
+  const latest = activePlan ? editFieldsFromPlan(activePlan) : null;
+
+  // Untouched fields follow plan changes made while the form is open.
+  if (isEditing && editBase && latest) {
+    const refreshable = EDIT_FIELD_KEYS.filter(
+      (key) => latest[key] !== editBase[key] && draft[key] === editBase[key]
+    );
+    if (refreshable.length > 0) {
+      const nextBase = { ...editBase };
+      const nextDraft = { ...draft };
+      for (const key of refreshable) {
+        nextBase[key] = latest[key];
+        nextDraft[key] = latest[key];
+      }
+      setEditBase(nextBase);
+      setDraft(nextDraft);
+    }
+  }
+
+  // Fields the user edited that were also changed elsewhere; saving must not silently overwrite them.
+  const conflicts =
+    isEditing && editBase && latest ? EDIT_FIELD_KEYS.filter((key) => latest[key] !== editBase[key]) : [];
 
   if (!activePlan) return null;
 
@@ -77,16 +124,33 @@ export function EventHeader({ plan: propPlan }: EventHeaderProps) {
   const displayLocation = activePlan.location || 'Location TBD';
 
   const handleStartEdit = () => {
-    setEditDate(activePlan.eventDate || '');
-    setEditGuests(String(activePlan.guestCount));
-    setEditCap(String(activePlan.totalCap));
-    setEditLocation(activePlan.location || '');
+    const fields = editFieldsFromPlan(activePlan);
+    setDraft(fields);
+    setEditBase(fields);
     setEditError(null);
     setIsEditing(true);
   };
 
   const handleCancelEdit = () => {
     setIsEditing(false);
+    setEditBase(null);
+    setEditError(null);
+  };
+
+  const updateDraft = (key: keyof EditFields, value: string) => {
+    setDraft((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const resolveConflicts = (keepMine: boolean) => {
+    if (!editBase || !latest) return;
+    const nextBase = { ...editBase };
+    const nextDraft = { ...draft };
+    for (const key of conflicts) {
+      nextBase[key] = latest[key];
+      if (!keepMine) nextDraft[key] = latest[key];
+    }
+    setEditBase(nextBase);
+    setDraft(nextDraft);
     setEditError(null);
   };
 
@@ -96,9 +160,10 @@ export function EventHeader({ plan: propPlan }: EventHeaderProps) {
       setIsEditing(false);
       return;
     }
+    if (conflicts.length > 0 || !editBase) return;
 
-    const guestsNum = parseInt(editGuests, 10);
-    const capNum = parseInt(editCap, 10);
+    const guestsNum = parseInt(draft.guestCount, 10);
+    const capNum = parseInt(draft.totalCap, 10);
 
     if (isNaN(guestsNum) || guestsNum < 0) {
       setEditError('Guest count must be a non-negative integer.');
@@ -110,42 +175,37 @@ export function EventHeader({ plan: propPlan }: EventHeaderProps) {
       return;
     }
 
-    const mutations: PlanMutation[] = [
-      {
-        type: 'SET_DETAILS',
-        eventDate: editDate.trim() ? editDate.trim() : null,
-        location: editLocation.trim(),
-      },
-      {
-        type: 'UPDATE_GUEST_COUNT',
-        guestCount: guestsNum,
-      },
-      {
-        type: 'UPDATE_TARGET_BUDGET',
-        totalCap: capNum,
-      },
-    ];
+    const isDirty = (key: keyof EditFields) => draft[key] !== editBase[key];
+    const details: PlanMutation = {
+      type: 'SET_DETAILS',
+      ...(isDirty('eventDate') && { eventDate: draft.eventDate.trim() ? draft.eventDate.trim() : null }),
+      ...(isDirty('location') && { location: draft.location.trim() }),
+    };
+    const hasDetails = isDirty('eventDate') || isDirty('location');
 
-    if (dispatchMutations) {
-      const res = dispatchMutations(mutations);
-      if (!res.success) {
-        setEditError(res.error || 'Failed to update event details.');
-        return;
-      }
-    } else {
-      if (!dispatchMutation) return;
-      const res = dispatchMutation({
-        type: 'SET_DETAILS',
-        eventDate: editDate.trim() ? editDate.trim() : null,
-        location: editLocation.trim(),
-      });
-      if (!res.success) {
-        setEditError(res.error || 'Failed to update event details.');
-        return;
+    const mutations: PlanMutation[] = [];
+    if (hasDetails) mutations.push(details);
+    if (isDirty('guestCount')) mutations.push({ type: 'UPDATE_GUEST_COUNT', guestCount: guestsNum });
+    if (isDirty('totalCap')) mutations.push({ type: 'UPDATE_TARGET_BUDGET', totalCap: capNum });
+
+    if (mutations.length > 0) {
+      if (dispatchMutations) {
+        const res = dispatchMutations(mutations);
+        if (!res.success) {
+          setEditError(res.error || 'Failed to update event details.');
+          return;
+        }
+      } else if (dispatchMutation && hasDetails) {
+        const res = dispatchMutation(details);
+        if (!res.success) {
+          setEditError(res.error || 'Failed to update event details.');
+          return;
+        }
       }
     }
 
     setIsEditing(false);
+    setEditBase(null);
     setEditError(null);
   };
 
@@ -202,8 +262,8 @@ export function EventHeader({ plan: propPlan }: EventHeaderProps) {
                     id="edit-event-date"
                     aria-label="Event Date"
                     type="date"
-                    value={editDate}
-                    onChange={(e) => setEditDate(e.target.value)}
+                    value={draft.eventDate}
+                    onChange={(e) => updateDraft('eventDate', e.target.value)}
                     className="h-8 text-xs bg-background"
                   />
                 </div>
@@ -217,8 +277,8 @@ export function EventHeader({ plan: propPlan }: EventHeaderProps) {
                     type="number"
                     min="0"
                     max="100000"
-                    value={editGuests}
-                    onChange={(e) => setEditGuests(e.target.value)}
+                    value={draft.guestCount}
+                    onChange={(e) => updateDraft('guestCount', e.target.value)}
                     className="h-8 text-xs bg-background"
                   />
                 </div>
@@ -231,8 +291,8 @@ export function EventHeader({ plan: propPlan }: EventHeaderProps) {
                     aria-label={`Target Budget (${activePlan.currency})`}
                     type="number"
                     min="0"
-                    value={editCap}
-                    onChange={(e) => setEditCap(e.target.value)}
+                    value={draft.totalCap}
+                    onChange={(e) => updateDraft('totalCap', e.target.value)}
                     className="h-8 text-xs bg-background"
                   />
                 </div>
@@ -244,13 +304,44 @@ export function EventHeader({ plan: propPlan }: EventHeaderProps) {
                     id="edit-location"
                     aria-label="Location / Venue"
                     type="text"
-                    value={editLocation}
-                    onChange={(e) => setEditLocation(e.target.value)}
+                    value={draft.location}
+                    onChange={(e) => updateDraft('location', e.target.value)}
                     placeholder="e.g. City, Venue or TBD"
                     className="h-8 text-xs bg-background"
                   />
                 </div>
               </div>
+
+              {conflicts.length > 0 && (
+                <div role="alert" className="text-xs rounded-md border border-border bg-background p-2.5 space-y-2">
+                  <p className="flex items-center gap-1 font-medium text-foreground">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      The {conflicts.map((key) => EDIT_FIELD_LABELS[key]).join(', ')} changed while you were editing.
+                    </span>
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => resolveConflicts(false)}
+                      className="h-7 text-xs px-3 cursor-pointer"
+                    >
+                      Use latest values
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => resolveConflicts(true)}
+                      className="h-7 text-xs px-3 cursor-pointer"
+                    >
+                      Keep my edits
+                    </Button>
+                  </div>
+                </div>
+              )}
 
               {editError && (
                 <div role="alert" className="text-xs text-destructive font-medium flex items-center gap-1">
@@ -260,7 +351,12 @@ export function EventHeader({ plan: propPlan }: EventHeaderProps) {
               )}
 
               <div className="flex items-center gap-2 pt-1">
-                <Button type="submit" size="sm" className="h-7 text-xs px-3 cursor-pointer inline-flex items-center gap-1">
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={conflicts.length > 0}
+                  className="h-7 text-xs px-3 cursor-pointer inline-flex items-center gap-1"
+                >
                   <Check className="w-3 h-3" />
                   Save Changes
                 </Button>
