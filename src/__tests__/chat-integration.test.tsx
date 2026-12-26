@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { EventPlanProvider, INITIAL_EVENT_PLAN } from '@/context/EventPlanContext';
+import { EventPlanProvider, INITIAL_EVENT_PLAN, useEventPlan } from '@/context/EventPlanContext';
 import { ChatSidebar } from '@/components/dashboard/ChatSidebar';
 import { EventPlan } from '@/domain/event-plan.schema';
 
@@ -16,10 +16,20 @@ describe('ChatSidebar Integration & Workflow', () => {
     vi.restoreAllMocks();
   });
 
+  function PlanProbe() {
+    const { plan } = useEventPlan();
+    return (
+      <output data-testid="plan-probe">
+        {plan.guestCount}|{plan.items.map((item) => item.name).join(',')}
+      </output>
+    );
+  }
+
   const renderWithContext = () => {
     return render(
       <EventPlanProvider persistToLocalStorage={false}>
         <ChatSidebar />
+        <PlanProbe />
       </EventPlanProvider>
     );
   };
@@ -229,5 +239,70 @@ describe('ChatSidebar Integration & Workflow', () => {
     // Re-mount and check if persisted message is restored
     renderWithContext();
     expect(screen.getByText('Persisted test message')).toBeDefined();
+  });
+
+  it('applies a restored proposal card with its own staged plan, not the demo proposal', async () => {
+    const nextPlan: EventPlan = {
+      ...INITIAL_EVENT_PLAN,
+      version: 2,
+      guestCount: 200,
+      createdAt: '2026-10-29T10:00:00.000Z',
+      updatedAt: '2026-10-29T10:05:00.000Z',
+    };
+    global.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          success: true,
+          proposal: {
+            summary: 'Update guest count to 200',
+            confidence: 0.95,
+            operations: [{ type: 'UPDATE_GUEST_COUNT', guestCount: 200 }],
+          },
+          plan: nextPlan,
+        })
+      )
+    );
+
+    const { unmount } = renderWithContext();
+    const textarea = screen.getByRole('textbox', { name: /Planning Copilot chat input/i });
+    fireEvent.change(textarea, { target: { value: 'Update guest count to 200' } });
+    fireEvent.keyDown(textarea, { key: 'Enter', shiftKey: false });
+    await waitFor(() => {
+      expect(screen.getByText('Apply to Plan')).toBeDefined();
+    });
+
+    unmount();
+    renderWithContext();
+
+    fireEvent.click(screen.getByText('Apply to Plan'));
+
+    await waitFor(() => {
+      expect(screen.getByText('Proposal Applied Successfully!')).toBeDefined();
+    });
+    const probe = screen.getByTestId('plan-probe').textContent ?? '';
+    expect(probe.startsWith('200|')).toBe(true);
+    expect(probe).not.toContain('Baraat');
+    expect(localStorage.getItem('celebration_copilot_staged_proposal')).toBeNull();
+  });
+
+  it('does not offer Apply on a restored proposal card whose staged plan is gone', () => {
+    localStorage.setItem(
+      'celebration_copilot_chat_history',
+      JSON.stringify([
+        {
+          id: 'reply-1',
+          sender: 'assistant',
+          text: 'Add decorative lighting',
+          timestamp: 'Just now',
+          proposalDiff: { title: 'Add decorative lighting', costDelta: 25000, mutations: [] },
+        },
+      ])
+    );
+
+    renderWithContext();
+
+    expect(screen.queryByText('Apply to Plan')).toBeNull();
+    expect(screen.getByText(/This proposal is no longer available/i)).toBeDefined();
+    expect(screen.getByTestId('plan-probe').textContent).not.toContain('Baraat');
   });
 });
