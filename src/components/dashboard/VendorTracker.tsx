@@ -1,7 +1,8 @@
 'use client';
 
+import { VendorsIcon } from '@/components/icons';
 import React, { useState } from 'react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,7 +15,7 @@ import {
 } from '@/domain/event-plan.schema';
 import { MockVendorItem } from '@/lib/mock-data';
 import { useEventPlan } from '@/context/EventPlanContext';
-import { Check, Copy, HelpCircle, Briefcase, Plus, Trash2, AlertCircle } from 'lucide-react';
+import { Check, Copy, HelpCircle, Plus, Trash2, AlertCircle } from 'lucide-react';
 
 interface VendorTrackerProps {
   vendors?: (VendorTask | MockVendorItem)[];
@@ -183,17 +184,14 @@ export function VendorTracker({ vendors: propVendors }: VendorTrackerProps) {
   };
 
   return (
-    <Card className="shadow-sm border-border">
+    <Card>
       <CardHeader className="border-b border-border p-4 sm:p-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <CardTitle className="text-base font-bold flex items-center gap-2">
-              <Briefcase className="w-4 h-4 text-primary" />
-              Prioritized Vendor Checklist
+            <CardTitle className="font-display text-xl font-medium flex items-center gap-2.5">
+              <VendorsIcon size={22} />
+              Vendors
             </CardTitle>
-            <CardDescription>
-              Categorized vendor commitments with curated interview cheat sheets.
-            </CardDescription>
           </div>
           <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
             <span className="text-xs text-muted-foreground bg-muted/60 px-2.5 py-1 rounded-md border border-border hidden sm:inline-block">

@@ -12,15 +12,24 @@ import { PromptParam } from '@/components/dashboard/PromptParam';
 import { PlanExportModal } from '@/components/dashboard/PlanExportModal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Sparkles, DollarSign, Calendar, Users, MessageSquare, AlertCircle, X, RotateCcw, LogIn, LogOut, Download } from 'lucide-react';
+import { AlertCircle, X, RotateCcw, LogIn, LogOut, Download } from 'lucide-react';
+import { AppRail, PlanView } from '@/components/dashboard/AppRail';
+import { InvitationPreview } from '@/components/dashboard/InvitationPreview';
+import { LogoMark } from '@/components/brand/Logo';
+import { CopilotIcon } from '@/components/icons';
 import { MOCK_CHAT_HISTORY } from '@/lib/mock-data';
 
 function DashboardContent() {
   const { plan, userEmail, signOut, error, clearError, resetPlan } = useEventPlan();
-  const [activeTab, setActiveTab] = useState<'budget' | 'timeline' | 'vendors'>('budget');
+  const [activeView, setActiveView] = useState<PlanView>('timeline');
   const [mobileChatOpen, setMobileChatOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [draftPrompt, setDraftPrompt] = useState('');
+
+  const handleSelectView = useCallback((view: PlanView) => {
+    setActiveView(view);
+    setMobileChatOpen(false);
+  }, []);
 
   const handlePrompt = useCallback((prompt: string) => {
     setDraftPrompt(prompt);
@@ -33,22 +42,15 @@ function DashboardContent() {
         <PromptParam onPrompt={handlePrompt} />
       </Suspense>
 
+      <AppRail active={activeView} onSelect={handleSelectView} />
+
       {/* Top Application Navbar */}
-      <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur-sm print:hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center font-bold text-sm shadow-sm">
-              <Sparkles className="w-4 h-4" />
-            </div>
-            <div>
-              <span className="font-bold text-sm tracking-tight text-foreground">
-                Celebration Copilot
-              </span>
-              <span className="hidden sm:inline-block ml-2 text-xs text-muted-foreground">
-                Reactive Event Planner
-              </span>
-            </div>
-          </div>
+      <header className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur-sm lg:pl-[76px] print:hidden">
+        <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
+          <Link href="/" aria-label="Celebration Copilot home" className="rounded-md lg:hidden">
+            <LogoMark size={28} />
+          </Link>
+          <span className="hidden font-display text-lg font-semibold lg:inline">Celebration Copilot</span>
 
           <div className="flex items-center gap-2">
             {userEmail && (
@@ -128,10 +130,10 @@ function DashboardContent() {
               onClick={() => setMobileChatOpen(!mobileChatOpen)}
               aria-label={mobileChatOpen ? 'Close Planning AI chat and view plan' : 'Open Planning AI chat'}
               aria-expanded={mobileChatOpen}
-              className="lg:hidden p-2 rounded-md border border-border bg-card text-foreground hover:bg-muted text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+              className="lg:hidden h-8 px-3 rounded-full border border-border bg-card text-foreground hover:bg-muted text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <MessageSquare className="w-3.5 h-3.5 text-primary" />
-              <span>{mobileChatOpen ? 'View Plan' : 'Planning AI'}</span>
+              <CopilotIcon size={16} />
+              <span>{mobileChatOpen ? 'View Plan' : 'Copilot'}</span>
             </button>
           </div>
         </div>
@@ -139,7 +141,7 @@ function DashboardContent() {
 
       {/* Global Invariant Error Banner */}
       {error && (
-        <div role="alert" className="bg-destructive/10 border-b border-destructive/20 text-destructive text-xs py-2 px-4 flex items-center justify-between max-w-7xl mx-auto w-full print:hidden">
+        <div role="alert" className="bg-destructive/10 border-b border-destructive/20 text-destructive text-xs py-2 px-4 flex items-center justify-between lg:pl-[calc(76px+1rem)] w-full print:hidden">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
@@ -156,70 +158,19 @@ function DashboardContent() {
       )}
 
       {/* Main Container */}
-      <div className={`flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6 ${isExportModalOpen ? 'print:hidden' : ''}`}>
-        {/* Hero Event Overview Header */}
-        <EventHeader />
-
-        {/* Dashboard Content Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Main Planner Panel (8 columns) */}
-          <main className={`lg:col-span-8 space-y-4 ${mobileChatOpen ? 'hidden lg:block' : 'block'}`}>
-            {/* Navigation Tabs */}
-            <nav role="tablist" className="flex items-center gap-1 border-b border-border pb-2 overflow-x-auto" aria-label="Dashboard sections">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'budget'}
-                onClick={() => setActiveTab('budget')}
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  activeTab === 'budget'
-                    ? 'bg-primary text-primary-foreground shadow-xs'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-                }`}
-              >
-                <DollarSign className="w-3.5 h-3.5" />
-                Budget Breakdown
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'timeline'}
-                onClick={() => setActiveTab('timeline')}
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  activeTab === 'timeline'
-                    ? 'bg-primary text-primary-foreground shadow-xs'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-                }`}
-              >
-                <Calendar className="w-3.5 h-3.5" />
-                Milestone Timeline
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'vendors'}
-                onClick={() => setActiveTab('vendors')}
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  activeTab === 'vendors'
-                    ? 'bg-primary text-primary-foreground shadow-xs'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-                }`}
-              >
-                <Users className="w-3.5 h-3.5" />
-                Vendor Checklist
-              </button>
-            </nav>
-
-            {/* Active Tab View */}
-            {activeTab === 'budget' && <BudgetTracker />}
-            {activeTab === 'timeline' && <TimelineTracker />}
-            {activeTab === 'vendors' && <VendorTracker />}
+      <div
+        className={`mx-auto w-full max-w-[1400px] flex-1 px-4 pt-6 pb-28 sm:px-6 lg:pl-[calc(76px+2.5rem)] lg:pr-10 lg:pt-10 lg:pb-16 ${isExportModalOpen ? 'print:hidden' : ''}`}
+      >
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-10">
+          <main className={`min-w-0 space-y-8 ${mobileChatOpen ? 'hidden lg:block' : 'block'}`}>
+            <EventHeader />
+            {activeView === 'timeline' && <TimelineTracker />}
+            {activeView === 'budget' && <BudgetTracker />}
+            {activeView === 'vendors' && <VendorTracker />}
+            {activeView === 'invitation' && <InvitationPreview />}
           </main>
 
-          {/* Conversational Copilot Sidebar (4 columns) */}
-          <aside className={`lg:col-span-4 sticky top-20 ${mobileChatOpen ? 'block' : 'hidden lg:block'}`}>
+          <aside className={`lg:sticky lg:top-24 ${mobileChatOpen ? 'block' : 'hidden lg:block'}`}>
             <ChatSidebar initialMessages={MOCK_CHAT_HISTORY} draftPrompt={draftPrompt} />
           </aside>
         </div>
@@ -230,13 +181,6 @@ function DashboardContent() {
         isOpen={isExportModalOpen}
         onClose={() => setIsExportModalOpen(false)}
       />
-
-      {/* Footer */}
-      <footer className="border-t border-border mt-auto py-4 text-center text-xs text-muted-foreground print:hidden">
-        <p>
-          Celebration Copilot • Deterministic Reactive State Engine • One Canonical EventPlan
-        </p>
-      </footer>
     </div>
   );
 }

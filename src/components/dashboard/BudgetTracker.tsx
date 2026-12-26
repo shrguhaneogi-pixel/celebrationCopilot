@@ -1,7 +1,8 @@
 'use client';
 
+import { BudgetIcon } from '@/components/icons';
 import React, { useState } from 'react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -275,14 +276,14 @@ export function BudgetTracker({
       </div>
 
       {/* Line Item Table Card */}
-      <Card className="shadow-sm border-border overflow-hidden">
+      <Card className="overflow-hidden">
         <CardHeader className="border-b border-border p-4 sm:p-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <CardTitle className="text-base font-bold">Budget Breakdown</CardTitle>
-              <CardDescription>
-                Deterministic integer arithmetic guarantees zero floating-point precision drift.
-              </CardDescription>
+              <CardTitle className="font-display text-xl font-medium flex items-center gap-2.5">
+                <BudgetIcon size={22} />
+                Budget
+              </CardTitle>
             </div>
             <div className="flex items-center gap-2 self-start sm:self-auto">
               <span className="text-xs text-muted-foreground bg-muted/60 px-2.5 py-1 rounded-md border border-border">

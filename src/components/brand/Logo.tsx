@@ -48,7 +48,7 @@ export function Logo({ size = 28, className }: LogoProps) {
   return (
     <span className={cn('inline-flex items-center gap-2.5 text-foreground', className)}>
       <LogoMark size={size} />
-      <span className="font-display text-[1.05rem] font-semibold leading-none">Celebration Copilot</span>
+      <span className="font-display text-[1.05rem] font-semibold leading-none whitespace-nowrap">Celebration Copilot</span>
     </span>
   );
 }

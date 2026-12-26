@@ -7,8 +7,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Milestone, MilestoneCategory, MilestoneCategorySchema } from '@/domain/event-plan.schema';
 import { MockMilestone } from '@/lib/mock-data';
+import { TimelineIcon } from '@/components/icons';
+import { categoryIcon } from '@/components/icons/category';
 import { useEventPlan } from '@/context/EventPlanContext';
-import { CheckCircle2, Clock, CalendarClock, Plus, Trash2, AlertCircle } from 'lucide-react';
+import { CheckCircle2, Clock, Plus, Trash2, AlertCircle } from 'lucide-react';
 
 interface TimelineTrackerProps {
   milestones?: (Milestone | MockMilestone)[];
@@ -25,6 +27,10 @@ const MILESTONE_CATEGORIES: { value: MilestoneCategory; label: string }[] = [
   { value: 'execution', label: 'Execution' },
   { value: 'post_event', label: 'Post Event' },
 ];
+
+function CategoryGlyph({ category }: { category: string }) {
+  return React.createElement(categoryIcon(category), { size: 14 });
+}
 
 export function TimelineTracker({
   milestones: propMilestones,
@@ -120,16 +126,16 @@ export function TimelineTracker({
   };
 
   return (
-    <Card className="shadow-sm border-border">
+    <Card>
       <CardHeader className="border-b border-border p-4 sm:p-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <CardTitle className="text-base font-bold flex items-center gap-2">
-              <CalendarClock className="w-4 h-4 text-primary" />
-              Adaptive Milestone Timeline
+            <CardTitle className="font-display text-xl font-medium flex items-center gap-2.5">
+              <TimelineIcon size={22} />
+              Timeline
             </CardTitle>
             <CardDescription>
-              All target deadlines are automatically computed from the celebration date ({eventDate || 'Date TBD'}).
+              Due dates follow the event date ({eventDate || 'Date TBD'}).
             </CardDescription>
           </div>
           <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
@@ -294,7 +300,10 @@ export function TimelineTracker({
                       <div className="flex flex-wrap items-center gap-2 mt-0.5 text-xs text-muted-foreground">
                         <span>Due: {ms.dueDate || 'Pending'}</span>
                         <span>•</span>
-                        <span className="capitalize">{ms.category}</span>
+                        <span className="inline-flex items-center gap-1 capitalize">
+                          <CategoryGlyph category={ms.category} />
+                          {ms.category}
+                        </span>
                       </div>
                     </div>
                   </div>

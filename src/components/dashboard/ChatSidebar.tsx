@@ -7,9 +7,10 @@ import { Badge } from '@/components/ui/badge';
 import { MockChatMessage } from '@/lib/mock-data';
 import { EventPlan, EventPlanSchema } from '@/domain/event-plan.schema';
 import { formatCurrency } from '@/lib/utils';
+import { CopilotIcon } from '@/components/icons';
 import { useEventPlan } from '@/context/EventPlanContext';
 import { normalizeChatMessage } from '@/lib/chat-messages';
-import { Bot, Send, Sparkles, PlusCircle, Check, ArrowRight, ShieldAlert, Loader2, RotateCcw } from 'lucide-react';
+import { Send, Sparkles, PlusCircle, Check, ArrowRight, ShieldAlert, Loader2, RotateCcw } from 'lucide-react';
 
 interface ChatSidebarProps {
   initialMessages?: MockChatMessage[];
@@ -110,7 +111,9 @@ export function ChatSidebar({
 
   // Auto-scroll to latest message
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView?.({ behavior: 'smooth' });
+    // Scroll the feed itself so the page never jumps.
+    const feed = messagesEndRef.current?.parentElement;
+    feed?.scrollTo?.({ top: feed.scrollHeight, behavior: 'smooth' });
   }, [messages, isLoading]);
 
   const handleApply = () => {
@@ -328,7 +331,7 @@ export function ChatSidebar({
   const isLocked = isLoading || contextIsSubmitting;
 
   return (
-    <Card className="shadow-sm border-border flex flex-col h-full min-h-[580px] bg-card">
+    <Card className="flex flex-col h-[calc(100dvh-13rem)] min-h-[480px] lg:h-[calc(100dvh-8rem)] bg-card">
       {/* Accessible Live Region */}
       <div aria-live="polite" aria-atomic="true" className="sr-only">
         {liveAnnouncement}
@@ -338,20 +341,9 @@ export function ChatSidebar({
       <CardHeader className="border-b border-border p-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
-              <Bot className="w-4 h-4" />
-            </div>
-            <div>
-              <CardTitle className="text-sm font-bold flex items-center gap-1.5">
-                Planning Copilot
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              </CardTitle>
-              <p className="text-[11px] text-muted-foreground">Deterministic Proposal Model</p>
-            </div>
+            <CopilotIcon size={22} />
+            <CardTitle className="font-display text-lg font-medium">Planning Copilot</CardTitle>
           </div>
-          <Badge variant="outline" className="text-[10px] font-mono">
-            Vercel AI SDK
-          </Badge>
         </div>
       </CardHeader>
 
@@ -410,7 +402,7 @@ export function ChatSidebar({
                       {msg.proposalDiff.title}
                     </span>
                     {msg.proposalDiff.costDelta !== 0 && (
-                      <Badge variant="default" className="text-[10px] font-mono">
+                      <Badge variant="default" className="text-[10px] font-mono shrink-0 whitespace-nowrap">
                         {msg.proposalDiff.costDelta > 0 ? '+' : ''}
                         {formatCurrency(msg.proposalDiff.costDelta, currency)}
                       </Badge>
@@ -515,7 +507,7 @@ export function ChatSidebar({
               value={inputVal}
               onChange={(e) => setInputVal(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Suggest an event change (Enter to send, Shift+Enter for newline)..."
+              placeholder="Suggest an event change"
               disabled={isLocked}
               aria-label="Planning Copilot chat input"
               className="text-xs w-full resize-none p-2 rounded-md border border-border bg-background text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary disabled:opacity-50 leading-relaxed max-h-24"
@@ -530,9 +522,6 @@ export function ChatSidebar({
               {isLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
             </Button>
           </div>
-          <p className="text-[10px] text-center text-muted-foreground">
-            Strict ProposalSchema validation • Deterministic math execution
-          </p>
         </form>
       </CardFooter>
     </Card>

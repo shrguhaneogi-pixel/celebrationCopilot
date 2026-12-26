@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Calendar, MapPin, Users, Sparkles, AlertCircle, Edit2, Check, X } from 'lucide-react';
+import { AlertCircle, Edit2, Check, X } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { formatCurrency } from '@/lib/utils';
 import { EventPlan } from '@/domain/event-plan.schema';
 import { PlanMutation } from '@/domain/proposal.schema';
+import { GuestsIcon, ScheduleIcon, VenueIcon } from '@/components/icons';
 import { useEventPlan } from '@/context/EventPlanContext';
 
 interface EventHeaderProps {
@@ -149,15 +150,14 @@ export function EventHeader({ plan: propPlan }: EventHeaderProps) {
   };
 
   return (
-    <Card className="p-5 md:p-6 shadow-sm border-border bg-card">
+    <Card className="p-6 md:p-8">
       <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 border-b border-border pb-5">
         <div className="space-y-2 flex-1">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-xl md:text-2xl font-bold tracking-tight text-foreground">
+            <h1 className="font-display text-2xl md:text-3xl font-medium text-foreground">
               {activePlan.title}
             </h1>
             <Badge variant="default" className="text-xs font-medium">
-              <Sparkles className="w-3 h-3 mr-1" />
               {activePlan.eventType}
             </Badge>
 
@@ -179,15 +179,15 @@ export function EventHeader({ plan: propPlan }: EventHeaderProps) {
           {!isEditing ? (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5 text-primary" />
+                <VenueIcon size={16} />
                 {displayLocation}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-primary" />
+                <ScheduleIcon size={16} />
                 {formatDisplayDate(activePlan.eventDate)}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Users className="w-3.5 h-3.5 text-primary" />
+                <GuestsIcon size={16} />
                 {activePlan.guestCount} Guests
               </span>
             </div>
