@@ -166,8 +166,12 @@ export function ChatSidebar({
     feed?.scrollTo?.({ top: feed.scrollHeight, behavior: 'smooth' });
   }, [messages, isLoading]);
 
+  // A staged proposal only belongs to the event it was generated for.
+  const stagedFor = (messageId: string): StagedProposal | null =>
+    staged && staged.messageId === messageId && staged.eventId === (contextEventId ?? null) ? staged : null;
+
   const handleApply = (messageId: string) => {
-    const ownStaged = staged?.messageId === messageId ? staged : null;
+    const ownStaged = stagedFor(messageId);
     let planToApply: EventPlan | null = ownStaged ? ownStaged.plan : null;
     if (!planToApply && messageId === DEMO_PROPOSAL_MESSAGE_ID && activePlan) {
       planToApply = buildDemoProposalPlan(activePlan);
@@ -284,6 +288,7 @@ export function ChatSidebar({
         const replyId = `reply-${Date.now()}`;
         setStaged({
           messageId: replyId,
+          eventId: contextEventId ?? null,
           plan: planValidation.data,
           baseVersion,
           revision: typeof data.revision === 'number' ? data.revision : null,
@@ -452,7 +457,7 @@ export function ChatSidebar({
                       <Check className="w-3.5 h-3.5" />
                       Proposal Applied Successfully!
                     </div>
-                  ) : staged?.messageId !== msg.id && msg.id !== DEMO_PROPOSAL_MESSAGE_ID ? (
+                  ) : !stagedFor(msg.id) && msg.id !== DEMO_PROPOSAL_MESSAGE_ID ? (
                     <p className="pt-1 border-t border-border/60 text-[11px] text-muted-foreground">
                       This proposal is no longer available. Send the request again for a fresh proposal.
                     </p>

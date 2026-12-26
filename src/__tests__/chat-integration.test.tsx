@@ -305,4 +305,34 @@ describe('ChatSidebar Integration & Workflow', () => {
     expect(screen.getByText(/This proposal is no longer available/i)).toBeDefined();
     expect(screen.getByTestId('plan-probe').textContent).not.toContain('Baraat');
   });
+
+  it('does not apply a restored proposal staged for a different event', () => {
+    localStorage.setItem(
+      'celebration_copilot_chat_history',
+      JSON.stringify([
+        {
+          id: 'reply-2',
+          sender: 'assistant',
+          text: 'Update guest count to 200',
+          timestamp: 'Just now',
+          proposalDiff: { title: 'Update guest count to 200', costDelta: 0, mutations: [] },
+        },
+      ])
+    );
+    localStorage.setItem(
+      'celebration_copilot_staged_proposal',
+      JSON.stringify({
+        messageId: 'reply-2',
+        eventId: 'someone-elses-event',
+        plan: { ...INITIAL_EVENT_PLAN, version: 2, guestCount: 200 },
+        baseVersion: INITIAL_EVENT_PLAN.version,
+        revision: null,
+      })
+    );
+
+    renderWithContext();
+
+    expect(screen.queryByText('Apply to Plan')).toBeNull();
+    expect(screen.getByText(/This proposal is no longer available/i)).toBeDefined();
+  });
 });

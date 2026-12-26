@@ -15,6 +15,7 @@ export function normalizeChatMessage(message: MockChatMessage): MockChatMessage 
 
 const StagedProposalSchema = z.object({
   messageId: z.string().min(1),
+  eventId: z.string().nullable(),
   plan: EventPlanSchema,
   baseVersion: z.number().int(),
   revision: z.number().nullable(),
