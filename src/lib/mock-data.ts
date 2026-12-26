@@ -16,6 +16,7 @@ export interface MockChatMessage {
   sender: 'user' | 'assistant';
   text: string;
   timestamp: string;
+  isError?: boolean;
   proposalDiff?: MockProposalDiff;
 }
 

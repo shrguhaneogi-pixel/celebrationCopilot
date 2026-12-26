@@ -3,9 +3,11 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { LogoMark } from '@/components/brand/Logo';
+import Link from 'next/link';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Sparkles, Lock, Mail, ArrowRight, AlertCircle, Loader2, CheckCircle2 } from 'lucide-react';
+import { Lock, Mail, ArrowRight, AlertCircle, Loader2, CheckCircle2 } from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -34,6 +36,7 @@ export default function LoginPage() {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
+          options: { emailRedirectTo: `${window.location.origin}/plan` },
         });
 
         if (error) {
@@ -42,7 +45,7 @@ export default function LoginPage() {
         }
 
         if (data.session) {
-          router.push('/');
+          router.push('/plan');
           router.refresh();
         } else {
           setSuccessNotice('Account created! Please check your email for confirmation or sign in.');
@@ -59,7 +62,7 @@ export default function LoginPage() {
           return;
         }
 
-        router.push('/');
+        router.push('/plan');
         router.refresh();
       }
     } catch (err: unknown) {
@@ -74,17 +77,14 @@ export default function LoginPage() {
       <div className="w-full max-w-md space-y-6">
         {/* Brand Header */}
         <div className="flex flex-col items-center text-center space-y-2">
-          <div className="w-12 h-12 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shadow-md">
-            <Sparkles className="w-6 h-6" />
-          </div>
-          <h1 className="text-xl font-bold tracking-tight">Celebration Copilot</h1>
-          <p className="text-xs text-muted-foreground">
-            Deterministic Reactive Event Planning • Authenticated & Secured with Supabase
-          </p>
+          <Link href="/" aria-label="Celebration Copilot home" className="rounded-full">
+            <LogoMark size={44} />
+          </Link>
+          <h1 className="font-display text-2xl font-medium">Celebration Copilot</h1>
         </div>
 
         {/* Auth Card */}
-        <Card className="border-border shadow-lg bg-card">
+        <Card>
           <CardHeader className="space-y-1 pb-4">
             <div role="tablist" aria-label="Authentication mode" className="flex rounded-lg bg-muted p-1 mb-2">
               <button
@@ -220,7 +220,7 @@ export default function LoginPage() {
 
         {/* Security & RLS Footer Callout */}
         <p className="text-[11px] text-center text-muted-foreground">
-          🔒 Server-enforced PostgreSQL Row Level Security (`auth.uid()`).
+          Server-enforced PostgreSQL Row Level Security (`auth.uid()`).
           <br />
           No cross-tenant data leaks. Single source of truth.
         </p>

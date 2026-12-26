@@ -1,7 +1,8 @@
 'use client';
 
+import { BudgetIcon } from '@/components/icons';
 import React, { useState } from 'react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -115,12 +116,12 @@ export function BudgetTracker({
           title={`Click to cycle status (Current: ${label})`}
           aria-label={`Cycle status for item (Current: ${label})`}
         >
-          <Badge variant={variant}>{label} ⟳</Badge>
+          <Badge variant={variant} className="whitespace-nowrap">{label} ⟳</Badge>
         </button>
       );
     }
 
-    return <Badge variant={variant}>{label}</Badge>;
+    return <Badge variant={variant} className="whitespace-nowrap">{label}</Badge>;
   };
 
   const handleCreateItem = (e: React.FormEvent) => {
@@ -262,7 +263,7 @@ export function BudgetTracker({
           <p
             className={`text-xl font-bold mt-1 ${
               remainingBuffer >= 0
-                ? 'text-emerald-600 dark:text-emerald-400'
+                ? 'text-emerald-700 dark:text-emerald-400'
                 : 'text-destructive'
             }`}
           >
@@ -275,14 +276,14 @@ export function BudgetTracker({
       </div>
 
       {/* Line Item Table Card */}
-      <Card className="shadow-sm border-border overflow-hidden">
+      <Card className="overflow-hidden">
         <CardHeader className="border-b border-border p-4 sm:p-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <CardTitle className="text-base font-bold">Budget Breakdown</CardTitle>
-              <CardDescription>
-                Deterministic integer arithmetic guarantees zero floating-point precision drift.
-              </CardDescription>
+              <CardTitle className="font-display text-xl font-medium flex items-center gap-2.5">
+                <BudgetIcon size={22} />
+                Budget
+              </CardTitle>
             </div>
             <div className="flex items-center gap-2 self-start sm:self-auto">
               <span className="text-xs text-muted-foreground bg-muted/60 px-2.5 py-1 rounded-md border border-border">
@@ -390,7 +391,7 @@ export function BudgetTracker({
 
         <CardContent className="p-0">
           <Table>
-            <TableHeader>
+            <TableHeader className="max-md:sr-only">
               <TableRow>
                 <TableHead className="w-[35%]">Line Item & Notes</TableHead>
                 <TableHead>Category</TableHead>
@@ -485,35 +486,35 @@ export function BudgetTracker({
                 }
 
                 return (
-                  <TableRow key={item.id}>
-                    <TableCell className="font-medium">
+                  <TableRow key={item.id} className="max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:gap-x-3 max-md:gap-y-2 max-md:px-4 max-md:py-4">
+                    <TableCell className="font-medium max-md:col-span-2 max-md:p-0">
                       <p className="text-foreground font-semibold">{item.name}</p>
                       {item.notes && (
-                        <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-1">
+                        <p className="text-[11px] text-muted-foreground mt-0.5 md:line-clamp-1">
                           {item.notes}
                         </p>
                       )}
                     </TableCell>
-                    <TableCell>
-                      <span className="text-xs px-2 py-0.5 rounded bg-secondary text-secondary-foreground font-medium">
+                    <TableCell className="max-md:order-1 max-md:min-w-0 max-md:p-0">
+                      <span title={item.category} className="inline-block max-w-full truncate align-middle whitespace-nowrap text-xs px-2 py-0.5 rounded bg-secondary text-secondary-foreground font-medium">
                         {item.category}
                       </span>
                     </TableCell>
-                    <TableCell className="text-right text-muted-foreground font-mono">
+                    <TableCell className="text-right text-muted-foreground font-mono max-md:order-3 max-md:p-0 max-md:text-left max-md:text-xs max-md:before:mr-1.5 max-md:before:font-sans max-md:before:content-['Estimated']">
                       {formatCurrency(item.estimatedCost, currency)}
                     </TableCell>
-                    <TableCell className="text-right font-semibold font-mono text-foreground">
+                    <TableCell className="text-right font-semibold font-mono text-foreground max-md:order-4 max-md:p-0 max-md:text-xs max-md:before:mr-1.5 max-md:before:font-sans max-md:before:font-normal max-md:before:text-muted-foreground max-md:before:content-['Actual']">
                       {formatCurrency(item.actualCost, currency)}
                     </TableCell>
-                    <TableCell className="text-center">{getStatusBadge(item.status, item.id)}</TableCell>
+                    <TableCell className="text-center max-md:order-2 max-md:p-0 max-md:text-right">{getStatusBadge(item.status, item.id)}</TableCell>
                     {dispatchMutation && (
-                      <TableCell className="text-center">
-                        <div className="flex items-center justify-center gap-1">
+                      <TableCell className="text-center max-md:order-5 max-md:col-span-2 max-md:-my-1 max-md:p-0">
+                        <div className="flex items-center justify-center gap-1 max-md:justify-end">
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => handleStartEdit(item)}
-                            className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground cursor-pointer"
+                            className="h-7 w-7 max-md:h-10 max-md:w-10 p-0 text-muted-foreground hover:text-foreground cursor-pointer"
                             title="Edit line item"
                             aria-label={`Edit ${item.name}`}
                           >
@@ -523,7 +524,7 @@ export function BudgetTracker({
                             variant="ghost"
                             size="sm"
                             onClick={() => handleDeleteItem(item.id)}
-                            className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive cursor-pointer"
+                            className="h-7 w-7 max-md:h-10 max-md:w-10 p-0 text-muted-foreground hover:text-destructive cursor-pointer"
                             title="Delete line item"
                             aria-label={`Delete ${item.name}`}
                           >

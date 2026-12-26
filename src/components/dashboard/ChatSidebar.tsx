@@ -7,14 +7,18 @@ import { Badge } from '@/components/ui/badge';
 import { MockChatMessage } from '@/lib/mock-data';
 import { EventPlan, EventPlanSchema } from '@/domain/event-plan.schema';
 import { formatCurrency } from '@/lib/utils';
+import { CopilotIcon } from '@/components/icons';
 import { useEventPlan } from '@/context/EventPlanContext';
-import { Bot, Send, Sparkles, PlusCircle, Check, ArrowRight, ShieldAlert, Loader2, RotateCcw } from 'lucide-react';
+import { normalizeChatMessage } from '@/lib/chat-messages';
+import { Send, Sparkles, PlusCircle, Check, ArrowRight, ShieldAlert, Loader2, RotateCcw } from 'lucide-react';
 
 interface ChatSidebarProps {
   initialMessages?: MockChatMessage[];
   currency?: string;
   currentPlan?: EventPlan;
   onApplyPlan?: (newPlan: EventPlan) => void;
+  /** Pre-fills the input without sending. */
+  draftPrompt?: string;
 }
 
 const CHAT_STORAGE_KEY = 'celebration_copilot_chat_history';
@@ -24,6 +28,7 @@ export function ChatSidebar({
   currency: propCurrency,
   currentPlan: propPlan,
   onApplyPlan: propOnApplyPlan,
+  draftPrompt,
 }: ChatSidebarProps) {
   let contextPlan: ReturnType<typeof useEventPlan>['plan'] | undefined;
   let contextEventId: string | null | undefined;
@@ -52,7 +57,7 @@ export function ChatSidebar({
         if (stored) {
           const parsed = JSON.parse(stored);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            return parsed;
+            return parsed.map(normalizeChatMessage);
           }
         }
       } catch {
@@ -62,6 +67,11 @@ export function ChatSidebar({
     return initialMessages;
   });
   const [inputVal, setInputVal] = useState('');
+  const [consumedDraft, setConsumedDraft] = useState('');
+  if (draftPrompt && draftPrompt !== consumedDraft) {
+    setConsumedDraft(draftPrompt);
+    setInputVal(draftPrompt);
+  }
   const [isLoading, setIsLoading] = useState(false);
   const [stagedPlan, setStagedPlan] = useState<EventPlan | null>(null);
   const [stagedBaseVersion, setStagedBaseVersion] = useState<number | null>(null);
@@ -101,7 +111,9 @@ export function ChatSidebar({
 
   // Auto-scroll to latest message
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView?.({ behavior: 'smooth' });
+    // Scroll the feed itself so the page never jumps.
+    const feed = messagesEndRef.current?.parentElement;
+    feed?.scrollTo?.({ top: feed.scrollHeight, behavior: 'smooth' });
   }, [messages, isLoading]);
 
   const handleApply = () => {
@@ -152,7 +164,8 @@ export function ChatSidebar({
         const errorMsg: MockChatMessage = {
           id: `conflict-${Date.now()}`,
           sender: 'assistant',
-          text: `⚠️ ${res.error || 'Failed to apply proposal due to state conflict.'}`,
+          text: res.error || 'Failed to apply proposal due to state conflict.',
+          isError: true,
           timestamp: 'Just now',
         };
         setMessages((prev) => [...prev, errorMsg]);
@@ -269,7 +282,8 @@ export function ChatSidebar({
         const errorReply: MockChatMessage = {
           id: `reply-${Date.now()}`,
           sender: 'assistant',
-          text: `⚠️ ${data.error || 'Unable to apply proposal. Your plan was preserved.'}`,
+          text: data.error || 'Unable to apply proposal. Your plan was preserved.',
+          isError: true,
           timestamp: 'Just now',
         };
         setMessages((prev) => [...prev, errorReply]);
@@ -280,7 +294,8 @@ export function ChatSidebar({
       const errorReply: MockChatMessage = {
         id: `reply-${Date.now()}`,
         sender: 'assistant',
-        text: `⚠️ ${errorMsg}. Your plan was preserved.`,
+        text: `${errorMsg}. Your plan was preserved.`,
+        isError: true,
         timestamp: 'Just now',
       };
       setMessages((prev) => [...prev, errorReply]);
@@ -316,7 +331,7 @@ export function ChatSidebar({
   const isLocked = isLoading || contextIsSubmitting;
 
   return (
-    <Card className="shadow-sm border-border flex flex-col h-full min-h-[580px] bg-card">
+    <Card className="flex flex-col h-[calc(100dvh-13rem)] min-h-[480px] lg:h-[calc(100dvh-8rem)] bg-card">
       {/* Accessible Live Region */}
       <div aria-live="polite" aria-atomic="true" className="sr-only">
         {liveAnnouncement}
@@ -326,20 +341,9 @@ export function ChatSidebar({
       <CardHeader className="border-b border-border p-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
-              <Bot className="w-4 h-4" />
-            </div>
-            <div>
-              <CardTitle className="text-sm font-bold flex items-center gap-1.5">
-                Planning Copilot
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              </CardTitle>
-              <p className="text-[11px] text-muted-foreground">Deterministic Proposal Model</p>
-            </div>
+            <CopilotIcon size={22} />
+            <CardTitle className="font-display text-lg font-medium">Planning Copilot</CardTitle>
           </div>
-          <Badge variant="outline" className="text-[10px] font-mono">
-            Vercel AI SDK
-          </Badge>
         </div>
       </CardHeader>
 
@@ -347,11 +351,12 @@ export function ChatSidebar({
       <CardContent className="flex-1 overflow-y-auto p-4 space-y-3.5 text-xs">
         {messages.map((msg) => {
           const isUser = msg.sender === 'user';
-          const isErrorMsg = msg.text.startsWith('⚠️');
+          const isErrorMsg = msg.isError === true;
 
           return (
             <div key={msg.id} className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}>
               <div
+                data-error={isErrorMsg ? 'true' : undefined}
                 className={`max-w-[85%] rounded-xl px-3.5 py-2.5 shadow-xs ${
                   isUser
                     ? 'bg-primary text-primary-foreground rounded-tr-none'
@@ -397,7 +402,7 @@ export function ChatSidebar({
                       {msg.proposalDiff.title}
                     </span>
                     {msg.proposalDiff.costDelta !== 0 && (
-                      <Badge variant="default" className="text-[10px] font-mono">
+                      <Badge variant="default" className="text-[10px] font-sans tabular-nums shrink-0">
                         {msg.proposalDiff.costDelta > 0 ? '+' : ''}
                         {formatCurrency(msg.proposalDiff.costDelta, currency)}
                       </Badge>
@@ -496,30 +501,28 @@ export function ChatSidebar({
       {/* Input Composer */}
       <CardFooter className="p-3 border-t border-border">
         <form onSubmit={handleFormSubmit} className="w-full space-y-1.5">
-          <div className="flex gap-2">
+          <div className="flex items-end gap-2">
             <textarea
               rows={1}
               value={inputVal}
               onChange={(e) => setInputVal(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Suggest an event change (Enter to send, Shift+Enter for newline)..."
+              placeholder="Suggest an event change"
               disabled={isLocked}
               aria-label="Planning Copilot chat input"
-              className="text-xs w-full resize-none p-2 rounded-md border border-border bg-background text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary disabled:opacity-50 leading-relaxed max-h-24"
+              className="text-xs w-full resize-none p-2 rounded-md border border-border bg-background text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary disabled:opacity-50 leading-relaxed min-h-10 max-h-24"
             />
             <Button
               type="submit"
               size="sm"
+              variant={isLocked || !inputVal.trim() ? 'outline' : 'sunset'}
               disabled={isLocked || !inputVal.trim()}
-              className="h-auto px-3 cursor-pointer self-end"
+              className="h-10 w-10 shrink-0 p-0 cursor-pointer"
               aria-label="Send message"
             >
               {isLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
             </Button>
           </div>
-          <p className="text-[10px] text-center text-muted-foreground">
-            Strict ProposalSchema validation • Deterministic math execution
-          </p>
         </form>
       </CardFooter>
     </Card>
