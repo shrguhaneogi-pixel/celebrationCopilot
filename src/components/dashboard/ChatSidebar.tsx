@@ -24,13 +24,15 @@ interface ChatSidebarProps {
 const CHAT_STORAGE_KEY = 'celebration_copilot_chat_history';
 const STAGED_PROPOSAL_STORAGE_KEY = 'celebration_copilot_staged_proposal';
 
+const DEMO_ITEM_ID = 'mock-item-baraat-dhol';
+
 function buildDemoProposalPlan(plan: EventPlan): EventPlan {
   return {
     ...plan,
     items: [
       ...plan.items,
       {
-        id: 'mock-item-baraat-dhol',
+        id: DEMO_ITEM_ID,
         name: 'Baraat Dhol Players & Brass Band',
         category: 'Entertainment',
         estimatedCost: 45000,
@@ -170,10 +172,13 @@ export function ChatSidebar({
   const stagedFor = (messageId: string): StagedProposal | null =>
     staged && staged.messageId === messageId && staged.eventId === (contextEventId ?? null) ? staged : null;
 
+  const demoProposalApplied = activePlan?.items.some((item) => item.id === DEMO_ITEM_ID) ?? false;
+  const canApplyDemo = (messageId: string) => messageId === DEMO_PROPOSAL_MESSAGE_ID && !demoProposalApplied;
+
   const handleApply = (messageId: string) => {
     const ownStaged = stagedFor(messageId);
     let planToApply: EventPlan | null = ownStaged ? ownStaged.plan : null;
-    if (!planToApply && messageId === DEMO_PROPOSAL_MESSAGE_ID && activePlan) {
+    if (!planToApply && canApplyDemo(messageId) && activePlan) {
       planToApply = buildDemoProposalPlan(activePlan);
     }
 
@@ -457,7 +462,7 @@ export function ChatSidebar({
                       <Check className="w-3.5 h-3.5" />
                       Proposal Applied Successfully!
                     </div>
-                  ) : !stagedFor(msg.id) && msg.id !== DEMO_PROPOSAL_MESSAGE_ID ? (
+                  ) : !stagedFor(msg.id) && !canApplyDemo(msg.id) ? (
                     <p className="pt-1 border-t border-border/60 text-[11px] text-muted-foreground">
                       This proposal is no longer available. Send the request again for a fresh proposal.
                     </p>

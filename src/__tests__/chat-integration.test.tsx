@@ -4,6 +4,7 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { EventPlanProvider, INITIAL_EVENT_PLAN, useEventPlan } from '@/context/EventPlanContext';
 import { ChatSidebar } from '@/components/dashboard/ChatSidebar';
+import { MOCK_CHAT_HISTORY } from '@/lib/mock-data';
 import { EventPlan } from '@/domain/event-plan.schema';
 
 describe('ChatSidebar Integration & Workflow', () => {
@@ -331,6 +332,32 @@ describe('ChatSidebar Integration & Workflow', () => {
     );
 
     renderWithContext();
+
+    expect(screen.queryByText('Apply to Plan')).toBeNull();
+    expect(screen.getByText(/This proposal is no longer available/i)).toBeDefined();
+  });
+
+  it('does not re-offer the demo proposal once its items are in the plan', () => {
+    const planWithDemo: EventPlan = {
+      ...INITIAL_EVENT_PLAN,
+      items: [
+        ...INITIAL_EVENT_PLAN.items,
+        {
+          id: 'mock-item-baraat-dhol',
+          name: 'Baraat Dhol Players & Brass Band',
+          category: 'Entertainment',
+          estimatedCost: 45000,
+          actualCost: 0,
+          status: 'projected',
+        },
+      ],
+    };
+
+    render(
+      <EventPlanProvider initialPlan={planWithDemo} persistToLocalStorage={false}>
+        <ChatSidebar initialMessages={MOCK_CHAT_HISTORY} />
+      </EventPlanProvider>
+    );
 
     expect(screen.queryByText('Apply to Plan')).toBeNull();
     expect(screen.getByText(/This proposal is no longer available/i)).toBeDefined();
