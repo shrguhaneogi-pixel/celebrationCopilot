@@ -285,15 +285,15 @@ export function BudgetTracker({
                 Budget
               </CardTitle>
             </div>
-            <div className="flex items-center gap-2 self-start sm:self-auto">
-              <span className="text-xs text-muted-foreground bg-muted/60 px-2.5 py-1 rounded-md border border-border">
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+              <span className="whitespace-nowrap text-xs text-muted-foreground bg-muted/60 px-2.5 py-1 rounded-md border border-border">
                 Planning Estimates Only
               </span>
               {dispatchMutation && (
                 <Button
                   size="sm"
                   onClick={() => setShowAddForm(!showAddForm)}
-                  className="h-8 text-xs cursor-pointer inline-flex items-center gap-1"
+                  className="h-8 text-xs cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Item</span>
@@ -500,10 +500,10 @@ export function BudgetTracker({
                         {item.category}
                       </span>
                     </TableCell>
-                    <TableCell className="text-right text-muted-foreground font-mono max-md:order-3 max-md:p-0 max-md:text-left max-md:text-xs max-md:before:mr-1.5 max-md:before:font-sans max-md:before:content-['Estimated']">
+                    <TableCell className="text-right text-muted-foreground font-sans tabular-nums max-md:order-3 max-md:p-0 max-md:text-left max-md:text-xs max-md:before:mr-1.5 max-md:before:font-sans max-md:before:content-['Estimated']">
                       {formatCurrency(item.estimatedCost, currency)}
                     </TableCell>
-                    <TableCell className="text-right font-semibold font-mono text-foreground max-md:order-4 max-md:p-0 max-md:text-xs max-md:before:mr-1.5 max-md:before:font-sans max-md:before:font-normal max-md:before:text-muted-foreground max-md:before:content-['Actual']">
+                    <TableCell className="text-right font-semibold font-sans tabular-nums text-foreground max-md:order-4 max-md:p-0 max-md:text-xs max-md:before:mr-1.5 max-md:before:font-sans max-md:before:font-normal max-md:before:text-muted-foreground max-md:before:content-['Actual']">
                       {formatCurrency(item.actualCost, currency)}
                     </TableCell>
                     <TableCell className="text-center max-md:order-2 max-md:p-0 max-md:text-right">{getStatusBadge(item.status, item.id)}</TableCell>
