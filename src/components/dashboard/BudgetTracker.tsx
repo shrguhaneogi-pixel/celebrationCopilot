@@ -391,7 +391,7 @@ export function BudgetTracker({
 
         <CardContent className="p-0">
           <Table>
-            <TableHeader className="max-md:hidden">
+            <TableHeader className="max-md:sr-only">
               <TableRow>
                 <TableHead className="w-[35%]">Line Item & Notes</TableHead>
                 <TableHead>Category</TableHead>
