@@ -235,10 +235,12 @@ export function EventPlanProvider({
           return { success: false, error: errMsg };
         }
 
-        // In cloud mode the revision only advances when the server confirms the CAS
-        // write; in guest mode there is no server, so it advances locally.
+        // The revision advances optimistically so back-to-back writes serialize against
+        // each other; the server increments by exactly 1 per write, so a confirmed write
+        // always matches. A failed or conflicted write rolls the advance back through
+        // recoverFromCasConflict, so it never survives a rejection.
         const cloudSync = typeof window !== 'undefined' && eventId;
-        const nextRevision = cloudSync ? currentRevision : currentRevision + 1;
+        const nextRevision = currentRevision + 1;
         const snapshotPlan = planRef.current;
         const snapshotRevision = currentRevision;
 
@@ -321,11 +323,12 @@ export function EventPlanProvider({
         return { success: false, error: errMsg };
       }
 
-      // 3. Commit state atomically. In cloud mode the revision only advances when the
-      // server confirms the CAS write; in guest mode there is no server, so it advances locally.
+      // 3. Commit state atomically. The revision advances optimistically so back-to-back
+      // writes serialize against each other; a failed or conflicted write rolls the
+      // advance back through recoverFromCasConflict, so it never survives a rejection.
       const currentRevision = revisionRef.current;
       const cloudSync = typeof window !== 'undefined' && eventId;
-      const nextRevision = cloudSync ? currentRevision : currentRevision + 1;
+      const nextRevision = currentRevision + 1;
       const snapshotPlan = planRef.current;
       const snapshotRevision = currentRevision;
 

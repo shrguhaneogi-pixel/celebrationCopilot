@@ -481,9 +481,12 @@ describe('EventPlanContext Canonical State & Manual Mutations', () => {
     expect(result.current.error).toContain('updated in another tab or device');
   });
 
-  it('only advances the revision after a confirmed CAS write in cloud mode', async () => {
+  it('serializes back-to-back cloud writes without dropping the second edit', async () => {
     mockRpc.mockClear();
-    mockRpc.mockResolvedValueOnce({ data: [{ id: 'cloud-event-123', revision: 7 }], error: null });
+    // Both writes confirm; each returns the server's post-increment revision
+    mockRpc
+      .mockResolvedValueOnce({ data: [{ id: 'cloud-event-123', revision: 7 }], error: null })
+      .mockResolvedValueOnce({ data: [{ id: 'cloud-event-123', revision: 8 }], error: null });
 
     const cloudWrapper = ({ children }: { children: React.ReactNode }) => (
       <EventPlanProvider
@@ -498,17 +501,18 @@ describe('EventPlanContext Canonical State & Manual Mutations', () => {
     const { result } = renderHook(() => useEventPlan(), { wrapper: cloudWrapper });
 
     await act(async () => {
-      result.current.dispatchMutation({
-        type: 'UPDATE_GUEST_COUNT',
-        guestCount: 350,
-      });
-      // Before the write confirms, the revision must not have advanced
-      expect(result.current.revision).toBe(6);
+      result.current.dispatchMutation({ type: 'UPDATE_GUEST_COUNT', guestCount: 350 });
+      result.current.dispatchMutation({ type: 'UPDATE_TARGET_BUDGET', totalCap: 900000 });
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
 
-    // The confirmed write adopts the server's post-increment revision
-    expect(result.current.revision).toBe(7);
+    // The second write expects the revision after the first, so neither false-conflicts
+    expect(mockRpc).toHaveBeenCalledTimes(2);
+    expect(mockRpc.mock.calls[0][1].p_expected_version).toBe(6);
+    expect(mockRpc.mock.calls[1][1].p_expected_version).toBe(7);
+    expect(result.current.plan.guestCount).toBe(350);
+    expect(result.current.plan.totalCap).toBe(900000);
+    expect(result.current.revision).toBe(8);
     expect(result.current.error).toBeNull();
   });
 });
