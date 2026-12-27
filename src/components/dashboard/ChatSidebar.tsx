@@ -110,10 +110,11 @@ export function ChatSidebar({
           setMessages(parsed.map(normalizeChatMessage));
         }
       }
-      setStaged(parseStagedProposal(localStorage.getItem(STAGED_PROPOSAL_STORAGE_KEY)));
     } catch {
       // Fallback to initialMessages if localStorage is unreadable
     }
+    // Restored independently: a corrupt chat history must not erase a valid pending proposal
+    setStaged(parseStagedProposal(localStorage.getItem(STAGED_PROPOSAL_STORAGE_KEY)));
     setChatHydrated(true);
   }, []);
 
