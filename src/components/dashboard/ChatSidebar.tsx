@@ -114,7 +114,11 @@ export function ChatSidebar({
       // Fallback to initialMessages if localStorage is unreadable
     }
     // Restored independently: a corrupt chat history must not erase a valid pending proposal
-    setStaged(parseStagedProposal(localStorage.getItem(STAGED_PROPOSAL_STORAGE_KEY)));
+    try {
+      setStaged(parseStagedProposal(localStorage.getItem(STAGED_PROPOSAL_STORAGE_KEY)));
+    } catch {
+      // Storage may be blocked entirely; continue without a pending proposal
+    }
     setChatHydrated(true);
   }, []);
 
