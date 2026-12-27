@@ -98,6 +98,8 @@ export function ChatSidebar({
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  // Kept so a CAS-conflicted apply can restore its proposal card for re-applying
+  const lastAppliedStagedRef = useRef<StagedProposal | null>(null);
 
   // Load persisted chat after mount. Reading in the initial state instead would
   // render different content than the server HTML and cause a hydration mismatch.
@@ -164,6 +166,29 @@ export function ChatSidebar({
     return () => window.removeEventListener('celebration_copilot_reset', handleReset);
   }, [initialMessages]);
 
+  // A conflicted proposal apply is rolled back server-side; restore its card so it stays re-applicable
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleProposalConflict = (event: Event) => {
+      const backup = lastAppliedStagedRef.current;
+      if (!backup) return;
+      let baseVersion = backup.baseVersion;
+      if (event instanceof CustomEvent) {
+        const detail: unknown = event.detail;
+        if (typeof detail === 'object' && detail !== null) {
+          const version = (detail as Record<string, unknown>).baseVersion;
+          if (typeof version === 'number') baseVersion = version;
+        }
+      }
+      lastAppliedStagedRef.current = null;
+      setAppliedMessageId(null);
+      setStaged({ ...backup, baseVersion });
+      setLiveAnnouncement('Proposal apply was reverted because the plan changed elsewhere.');
+    };
+    window.addEventListener('celebration_copilot_proposal_conflict', handleProposalConflict);
+    return () => window.removeEventListener('celebration_copilot_proposal_conflict', handleProposalConflict);
+  }, []);
+
   // Auto-scroll to latest message
   useEffect(() => {
     // Scroll the feed itself so the page never jumps.
@@ -190,12 +215,14 @@ export function ChatSidebar({
     if (contextApplyServerProposal) {
       const res = contextApplyServerProposal(
         planToApply,
-        ownStaged ? ownStaged.baseVersion : activePlan ? activePlan.version : 1,
-        ownStaged?.revision ?? undefined
+        ownStaged ? ownStaged.baseVersion : activePlan ? activePlan.version : 1
       );
       if (res.success) {
         setAppliedMessageId(messageId);
-        if (ownStaged) setStaged(null);
+        if (ownStaged) {
+          lastAppliedStagedRef.current = ownStaged;
+          setStaged(null);
+        }
         setLiveAnnouncement('Proposal applied successfully to event plan.');
       } else {
         const errorMsg: MockChatMessage = {
