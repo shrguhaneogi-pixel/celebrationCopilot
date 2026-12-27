@@ -270,7 +270,8 @@ export function EventPlanProvider({
                   recoverFromCasConflict(snapshotPlan, snapshotRevision, false);
                 } else {
                   const confirmedRevision = eventRowRevision(Array.isArray(rpcData) ? rpcData[0] : rpcData);
-                  if (confirmedRevision !== null) {
+                  // Never rewind: a later write may already have advanced past this confirmation
+                  if (confirmedRevision !== null && confirmedRevision > revisionRef.current) {
                     revisionRef.current = confirmedRevision;
                     setRevision(confirmedRevision);
                   }
@@ -356,7 +357,8 @@ export function EventPlanProvider({
                 recoverFromCasConflict(snapshotPlan, snapshotRevision, true);
               } else {
                 const confirmedRevision = eventRowRevision(Array.isArray(rpcData) ? rpcData[0] : rpcData);
-                if (confirmedRevision !== null) {
+                // Never rewind: a later write may already have advanced past this confirmation
+                if (confirmedRevision !== null && confirmedRevision > revisionRef.current) {
                   revisionRef.current = confirmedRevision;
                   setRevision(confirmedRevision);
                 }
