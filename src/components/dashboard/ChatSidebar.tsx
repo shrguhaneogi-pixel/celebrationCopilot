@@ -82,22 +82,8 @@ export function ChatSidebar({
   const activePlan = contextPlan || propPlan;
   const currency = activePlan ? activePlan.currency : (propCurrency || 'INR');
 
-  const [messages, setMessages] = useState<MockChatMessage[]>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const stored = localStorage.getItem(CHAT_STORAGE_KEY);
-        if (stored) {
-          const parsed = JSON.parse(stored);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            return parsed.map(normalizeChatMessage);
-          }
-        }
-      } catch {
-        // Fallback to initialMessages if localStorage is unreadable
-      }
-    }
-    return initialMessages;
-  });
+  const [messages, setMessages] = useState<MockChatMessage[]>(initialMessages);
+  const [chatHydrated, setChatHydrated] = useState(false);
   const [inputVal, setInputVal] = useState('');
   const [consumedDraft, setConsumedDraft] = useState('');
   if (draftPrompt && draftPrompt !== consumedDraft) {
@@ -105,14 +91,7 @@ export function ChatSidebar({
     setInputVal(draftPrompt);
   }
   const [isLoading, setIsLoading] = useState(false);
-  const [staged, setStaged] = useState<StagedProposal | null>(() => {
-    if (typeof window === 'undefined') return null;
-    try {
-      return parseStagedProposal(localStorage.getItem(STAGED_PROPOSAL_STORAGE_KEY));
-    } catch {
-      return null;
-    }
-  });
+  const [staged, setStaged] = useState<StagedProposal | null>(null);
   const [appliedMessageId, setAppliedMessageId] = useState<string | null>(null);
   const [dismissedProposal, setDismissedProposal] = useState(false);
   const [lastPrompt, setLastPrompt] = useState<string | null>(null);
@@ -120,19 +99,38 @@ export function ChatSidebar({
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Sync messages to LocalStorage
+  // Load persisted chat after mount. Reading in the initial state instead would
+  // render different content than the server HTML and cause a hydration mismatch.
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    try {
+      const stored = localStorage.getItem(CHAT_STORAGE_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setMessages(parsed.map(normalizeChatMessage));
+        }
+      }
+      setStaged(parseStagedProposal(localStorage.getItem(STAGED_PROPOSAL_STORAGE_KEY)));
+    } catch {
+      // Fallback to initialMessages if localStorage is unreadable
+    }
+    setChatHydrated(true);
+  }, []);
+
+  // Sync messages to LocalStorage once the stored value has been loaded
+  useEffect(() => {
+    if (typeof window !== 'undefined' && chatHydrated) {
       try {
         localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(messages));
       } catch {
         // Handle storage quota issues gracefully
       }
     }
-  }, [messages]);
+  }, [messages, chatHydrated]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    if (!chatHydrated) return;
     try {
       if (staged) {
         localStorage.setItem(STAGED_PROPOSAL_STORAGE_KEY, JSON.stringify(staged));
@@ -142,7 +140,7 @@ export function ChatSidebar({
     } catch {
       // Handle storage quota issues gracefully
     }
-  }, [staged]);
+  }, [staged, chatHydrated]);
 
   // Listen to plan resets to synchronize chat history
   useEffect(() => {
