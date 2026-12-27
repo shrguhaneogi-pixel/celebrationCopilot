@@ -4,12 +4,12 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { MockChatMessage } from '@/lib/mock-data';
+import { DEMO_PROPOSAL_MESSAGE_ID, MockChatMessage } from '@/lib/mock-data';
 import { EventPlan, EventPlanSchema } from '@/domain/event-plan.schema';
 import { formatCurrency } from '@/lib/utils';
 import { CopilotIcon } from '@/components/icons';
 import { useEventPlan } from '@/context/EventPlanContext';
-import { normalizeChatMessage } from '@/lib/chat-messages';
+import { normalizeChatMessage, parseStagedProposal, StagedProposal } from '@/lib/chat-messages';
 import { Send, Sparkles, PlusCircle, Check, ArrowRight, ShieldAlert, Loader2, RotateCcw } from 'lucide-react';
 
 interface ChatSidebarProps {
@@ -22,6 +22,38 @@ interface ChatSidebarProps {
 }
 
 const CHAT_STORAGE_KEY = 'celebration_copilot_chat_history';
+const STAGED_PROPOSAL_STORAGE_KEY = 'celebration_copilot_staged_proposal';
+
+const DEMO_ITEM_ID = 'mock-item-baraat-dhol';
+
+function buildDemoProposalPlan(plan: EventPlan): EventPlan {
+  return {
+    ...plan,
+    items: [
+      ...plan.items,
+      {
+        id: DEMO_ITEM_ID,
+        name: 'Baraat Dhol Players & Brass Band',
+        category: 'Entertainment',
+        estimatedCost: 45000,
+        actualCost: 0,
+        status: 'projected',
+      },
+    ],
+    milestones: [
+      ...plan.milestones,
+      {
+        id: 'mock-milestone-baraat',
+        title: 'Sound check Baraat ensemble',
+        offsetDays: -1,
+        completed: false,
+        category: 'entertainment',
+      },
+    ],
+    version: plan.version + 1,
+    updatedAt: new Date().toISOString(),
+  };
+}
 
 export function ChatSidebar({
   initialMessages = [],
@@ -73,10 +105,15 @@ export function ChatSidebar({
     setInputVal(draftPrompt);
   }
   const [isLoading, setIsLoading] = useState(false);
-  const [stagedPlan, setStagedPlan] = useState<EventPlan | null>(null);
-  const [stagedBaseVersion, setStagedBaseVersion] = useState<number | null>(null);
-  const [stagedRevision, setStagedRevision] = useState<number | null>(null);
-  const [appliedProposal, setAppliedProposal] = useState(false);
+  const [staged, setStaged] = useState<StagedProposal | null>(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      return parseStagedProposal(localStorage.getItem(STAGED_PROPOSAL_STORAGE_KEY));
+    } catch {
+      return null;
+    }
+  });
+  const [appliedMessageId, setAppliedMessageId] = useState<string | null>(null);
   const [dismissedProposal, setDismissedProposal] = useState(false);
   const [lastPrompt, setLastPrompt] = useState<string | null>(null);
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
@@ -94,11 +131,26 @@ export function ChatSidebar({
     }
   }, [messages]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      if (staged) {
+        localStorage.setItem(STAGED_PROPOSAL_STORAGE_KEY, JSON.stringify(staged));
+      } else {
+        localStorage.removeItem(STAGED_PROPOSAL_STORAGE_KEY);
+      }
+    } catch {
+      // Handle storage quota issues gracefully
+    }
+  }, [staged]);
+
   // Listen to plan resets to synchronize chat history
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const handleReset = () => {
       setMessages(initialMessages);
+      setStaged(null);
+      setAppliedMessageId(null);
       try {
         localStorage.removeItem(CHAT_STORAGE_KEY);
       } catch {
@@ -116,37 +168,18 @@ export function ChatSidebar({
     feed?.scrollTo?.({ top: feed.scrollHeight, behavior: 'smooth' });
   }, [messages, isLoading]);
 
-  const handleApply = () => {
-    let planToApply = stagedPlan;
+  // A staged proposal only belongs to the event it was generated for.
+  const stagedFor = (messageId: string): StagedProposal | null =>
+    staged && staged.messageId === messageId && staged.eventId === (contextEventId ?? null) ? staged : null;
 
-    if (!planToApply && activePlan) {
-      // If applying the initial mock proposal before a dynamic AI generation
-      planToApply = {
-        ...activePlan,
-        items: [
-          ...activePlan.items,
-          {
-            id: 'mock-item-baraat-dhol',
-            name: 'Baraat Dhol Players & Brass Band',
-            category: 'Entertainment',
-            estimatedCost: 45000,
-            actualCost: 0,
-            status: 'projected',
-          },
-        ],
-        milestones: [
-          ...activePlan.milestones,
-          {
-            id: 'mock-milestone-baraat',
-            title: 'Sound check Baraat ensemble',
-            offsetDays: -1,
-            completed: false,
-            category: 'entertainment',
-          },
-        ],
-        version: activePlan.version + 1,
-        updatedAt: new Date().toISOString(),
-      };
+  const demoProposalApplied = activePlan?.items.some((item) => item.id === DEMO_ITEM_ID) ?? false;
+  const canApplyDemo = (messageId: string) => messageId === DEMO_PROPOSAL_MESSAGE_ID && !demoProposalApplied;
+
+  const handleApply = (messageId: string) => {
+    const ownStaged = stagedFor(messageId);
+    let planToApply: EventPlan | null = ownStaged ? ownStaged.plan : null;
+    if (!planToApply && canApplyDemo(messageId) && activePlan) {
+      planToApply = buildDemoProposalPlan(activePlan);
     }
 
     if (!planToApply) return;
@@ -154,11 +187,12 @@ export function ChatSidebar({
     if (contextApplyServerProposal) {
       const res = contextApplyServerProposal(
         planToApply,
-        stagedBaseVersion ?? (activePlan ? activePlan.version : 1),
-        stagedRevision ?? undefined
+        ownStaged ? ownStaged.baseVersion : activePlan ? activePlan.version : 1,
+        ownStaged?.revision ?? undefined
       );
       if (res.success) {
-        setAppliedProposal(true);
+        setAppliedMessageId(messageId);
+        if (ownStaged) setStaged(null);
         setLiveAnnouncement('Proposal applied successfully to event plan.');
       } else {
         const errorMsg: MockChatMessage = {
@@ -173,16 +207,15 @@ export function ChatSidebar({
       }
     } else if (propOnApplyPlan) {
       propOnApplyPlan(planToApply);
-      setAppliedProposal(true);
+      setAppliedMessageId(messageId);
+      if (ownStaged) setStaged(null);
       setLiveAnnouncement('Proposal applied successfully to event plan.');
     }
   };
 
   const handleDismiss = () => {
     setDismissedProposal(true);
-    setStagedPlan(null);
-    setStagedBaseVersion(null);
-    setStagedRevision(null);
+    setStaged(null);
     setLiveAnnouncement('Proposal dismissed.');
   };
 
@@ -225,8 +258,6 @@ export function ChatSidebar({
           throw new Error(`Client rejected invalid plan response: ${planValidation.error.message}`);
         }
 
-        setStagedRevision(data.revision || null);
-
         let costDelta = 0;
         const mutationsList: string[] = [];
 
@@ -259,13 +290,19 @@ export function ChatSidebar({
           }
         }
 
-        setStagedPlan(planValidation.data);
-        setStagedBaseVersion(baseVersion);
-        setAppliedProposal(false);
+        const replyId = `reply-${Date.now()}`;
+        setStaged({
+          messageId: replyId,
+          eventId: contextEventId ?? null,
+          plan: planValidation.data,
+          baseVersion,
+          revision: typeof data.revision === 'number' ? data.revision : null,
+        });
+        setAppliedMessageId(null);
         setDismissedProposal(false);
 
         const replyMsg: MockChatMessage = {
-          id: `reply-${Date.now()}`,
+          id: replyId,
           sender: 'assistant',
           text: data.proposal.summary,
           timestamp: 'Just now',
@@ -420,18 +457,22 @@ export function ChatSidebar({
                     </ul>
                   )}
 
-                  {appliedProposal ? (
+                  {appliedMessageId === msg.id ? (
                     <div className="p-2 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold text-center flex items-center justify-center gap-1 text-[11px]">
                       <Check className="w-3.5 h-3.5" />
                       Proposal Applied Successfully!
                     </div>
+                  ) : !stagedFor(msg.id) && !canApplyDemo(msg.id) ? (
+                    <p className="pt-1 border-t border-border/60 text-[11px] text-muted-foreground">
+                      This proposal is no longer available. Send the request again for a fresh proposal.
+                    </p>
                   ) : (
                     <div className="flex gap-2 pt-1 border-t border-border/60">
                       <Button
                         size="sm"
                         disabled={isLocked}
                         className="flex-1 text-xs h-7 cursor-pointer"
-                        onClick={handleApply}
+                        onClick={() => handleApply(msg.id)}
                       >
                         Apply to Plan
                       </Button>

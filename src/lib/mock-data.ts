@@ -193,6 +193,9 @@ export const MOCK_EVENT_PLAN: MockEventPlan = {
 
 export const INITIAL_EVENT_PLAN: MockEventPlan = MOCK_EVENT_PLAN;
 
+/** The seeded demo proposal; applying it adds the Baraat band items below. */
+export const DEMO_PROPOSAL_MESSAGE_ID = 'msg-2';
+
 export const MOCK_CHAT_HISTORY: MockChatMessage[] = [
   {
     id: 'msg-1',
@@ -201,7 +204,7 @@ export const MOCK_CHAT_HISTORY: MockChatMessage[] = [
     timestamp: '10:42 AM',
   },
   {
-    id: 'msg-2',
+    id: DEMO_PROPOSAL_MESSAGE_ID,
     sender: 'assistant',
     text: "I've generated a proposal to add the Baraat dhol & brass band ensemble. Please review the proposal diff below before applying it to your live plan.",
     timestamp: '10:42 AM',
