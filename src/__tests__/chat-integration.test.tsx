@@ -337,6 +337,30 @@ describe('ChatSidebar Integration & Workflow', () => {
     expect(screen.getByText(/This proposal is no longer available/i)).toBeDefined();
   });
 
+  it('keeps a valid staged proposal when stored chat history is corrupt', () => {
+    localStorage.setItem('celebration_copilot_chat_history', '{not valid json');
+    localStorage.setItem(
+      'celebration_copilot_staged_proposal',
+      JSON.stringify({
+        messageId: 'reply-2',
+        eventId: null,
+        plan: { ...INITIAL_EVENT_PLAN, version: 2, guestCount: 200 },
+        baseVersion: INITIAL_EVENT_PLAN.version,
+        revision: null,
+      })
+    );
+
+    render(
+      <EventPlanProvider persistToLocalStorage={false}>
+        <ChatSidebar />
+      </EventPlanProvider>
+    );
+
+    const stored = localStorage.getItem('celebration_copilot_staged_proposal');
+    expect(stored).not.toBeNull();
+    expect(JSON.parse(stored as string).messageId).toBe('reply-2');
+  });
+
   it('does not re-offer the demo proposal once its items are in the plan', () => {
     const planWithDemo: EventPlan = {
       ...INITIAL_EVENT_PLAN,

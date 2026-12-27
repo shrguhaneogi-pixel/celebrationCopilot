@@ -50,23 +50,8 @@ export function EventPlanProvider({
   initialRevision = 1,
   persistToLocalStorage = true,
 }: EventPlanProviderProps) {
-  const [plan, setPlan] = useState<EventPlan>(() => {
-    if (typeof window !== 'undefined' && persistToLocalStorage) {
-      try {
-        const stored = localStorage.getItem(STORAGE_KEY);
-        if (stored) {
-          const parsed = JSON.parse(stored);
-          const validation = EventPlanSchema.safeParse(parsed);
-          if (validation.success) {
-            return validation.data;
-          }
-        }
-      } catch {
-        // Fallback to initialPlan if localStorage is unreadable
-      }
-    }
-    return initialPlan;
-  });
+  const [plan, setPlan] = useState<EventPlan>(initialPlan);
+  const [storageHydrated, setStorageHydrated] = useState(false);
 
   const [eventId, setEventId] = useState<string | null>(initialEventId);
   const [revision, setRevision] = useState<number>(initialRevision);
@@ -130,16 +115,34 @@ export function EventPlanProvider({
     };
   }, []);
 
-  // Sync state to LocalStorage
+  // Load a persisted plan after mount. Reading in the initial state instead would
+  // render different content than the server HTML and cause a hydration mismatch.
   useEffect(() => {
-    if (typeof window !== 'undefined' && persistToLocalStorage) {
+    if (!persistToLocalStorage) return;
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        const validation = EventPlanSchema.safeParse(JSON.parse(stored));
+        if (validation.success) {
+          setPlan(validation.data);
+        }
+      }
+    } catch {
+      // Fallback to initialPlan if localStorage is unreadable
+    }
+    setStorageHydrated(true);
+  }, [persistToLocalStorage]);
+
+  // Sync state to LocalStorage once the stored value has been loaded
+  useEffect(() => {
+    if (typeof window !== 'undefined' && persistToLocalStorage && storageHydrated) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(plan));
       } catch {
         // Handle storage quota issues gracefully
       }
     }
-  }, [plan, persistToLocalStorage]);
+  }, [plan, persistToLocalStorage, storageHydrated]);
 
   // Derived financial & progress metrics dynamically calculated from canonical plan
   const derivedMetrics = useMemo(() => calculateTotals(plan), [plan]);
