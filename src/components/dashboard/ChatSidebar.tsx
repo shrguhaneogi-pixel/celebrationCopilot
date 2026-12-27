@@ -190,8 +190,7 @@ export function ChatSidebar({
     if (contextApplyServerProposal) {
       const res = contextApplyServerProposal(
         planToApply,
-        ownStaged ? ownStaged.baseVersion : activePlan ? activePlan.version : 1,
-        ownStaged?.revision ?? undefined
+        ownStaged ? ownStaged.baseVersion : activePlan ? activePlan.version : 1
       );
       if (res.success) {
         setAppliedMessageId(messageId);
@@ -299,7 +298,6 @@ export function ChatSidebar({
           eventId: contextEventId ?? null,
           plan: planValidation.data,
           baseVersion,
-          revision: typeof data.revision === 'number' ? data.revision : null,
         });
         setAppliedMessageId(null);
         setDismissedProposal(false);

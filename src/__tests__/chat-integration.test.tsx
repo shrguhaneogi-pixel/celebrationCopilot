@@ -327,7 +327,6 @@ describe('ChatSidebar Integration & Workflow', () => {
         eventId: 'someone-elses-event',
         plan: { ...INITIAL_EVENT_PLAN, version: 2, guestCount: 200 },
         baseVersion: INITIAL_EVENT_PLAN.version,
-        revision: null,
       })
     );
 

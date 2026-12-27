@@ -18,7 +18,6 @@ const StagedProposalSchema = z.object({
   eventId: z.string().nullable(),
   plan: EventPlanSchema,
   baseVersion: z.number().int(),
-  revision: z.number().nullable(),
 });
 
 /** A validated server proposal waiting for the user, tied to the chat message that shows it. */

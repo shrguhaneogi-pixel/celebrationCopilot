@@ -251,7 +251,7 @@ export function EventPlanProvider({
    * and optimistic concurrency verification against baseVersion.
    */
   const applyServerProposal = useCallback(
-    (newPlan: EventPlan, baseVersion: number, newRevision?: number): MutationResult => {
+    (newPlan: EventPlan, baseVersion: number): MutationResult => {
       // 1. Client-Side Boundary Validation: Never trust server responses implicitly
       const validation = EventPlanSchema.safeParse(newPlan);
       if (!validation.success) {
@@ -267,9 +267,12 @@ export function EventPlanProvider({
         return { success: false, error: errMsg };
       }
 
-      // 3. Commit state atomically
+      // 3. Commit state atomically. The server increments revision by exactly 1 on a
+      // successful CAS write, so the post-apply revision is always currentRevision + 1.
+      // (The revision returned with the proposal is the pre-apply read, and adopting it
+      // would leave the client one behind the server and fail the next CAS write.)
       const currentRevision = revisionRef.current;
-      const nextRevision = newRevision !== undefined ? newRevision : currentRevision + 1;
+      const nextRevision = currentRevision + 1;
 
       planRef.current = validation.data;
       revisionRef.current = nextRevision;

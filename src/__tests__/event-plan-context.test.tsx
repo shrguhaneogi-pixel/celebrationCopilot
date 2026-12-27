@@ -269,6 +269,28 @@ describe('EventPlanContext Canonical State & Manual Mutations', () => {
     expect(result.current.error).toBeNull();
   });
 
+  it('increments revision by exactly one when applying a server proposal', () => {
+    const { result } = renderHook(() => useEventPlan(), { wrapper });
+    const startRevision = result.current.revision;
+    const currentVersion = result.current.plan.version;
+
+    const modifiedPlan: EventPlan = {
+      ...result.current.plan,
+      version: currentVersion + 1,
+      guestCount: 300,
+      updatedAt: new Date().toISOString(),
+    };
+
+    act(() => {
+      const res = result.current.applyServerProposal(modifiedPlan, currentVersion);
+      expect(res.success).toBe(true);
+    });
+
+    // The server CAS write increments revision by exactly 1; the client must stay in
+    // lockstep or the next mutation's expected revision is stale and falsely conflicts.
+    expect(result.current.revision).toBe(startRevision + 1);
+  });
+
   it('rejects stale server proposal when baseVersion does not match current plan version', () => {
     const { result } = renderHook(() => useEventPlan(), { wrapper });
     const initialVersion = result.current.plan.version;
