@@ -8,6 +8,7 @@ import { PlanMutation } from '@/domain/proposal.schema';
 
 const mockRpc = vi.fn().mockResolvedValue({ data: [{ id: 'mock-id' }], error: null });
 const mockGetUser = vi.fn().mockResolvedValue({ data: { user: null }, error: null });
+const mockMaybeSingle = vi.fn().mockResolvedValue({ data: null, error: null });
 
 vi.mock('@/lib/supabase/client', () => ({
   createClient: () => ({
@@ -19,7 +20,7 @@ vi.mock('@/lib/supabase/client', () => ({
         eq: () => ({
           order: () => ({
             limit: () => ({
-              maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+              maybeSingle: mockMaybeSingle,
             }),
           }),
         }),
@@ -436,10 +437,21 @@ describe('EventPlanContext Canonical State & Manual Mutations', () => {
     });
   });
 
-  it('handles CAS conflict error from update_event_plan RPC when remote event was modified concurrently', async () => {
+  it('rolls back a conflicted mutation and adopts the authoritative server state', async () => {
     mockRpc.mockClear();
-    // Simulate CAS conflict: 0 rows returned
+    // Simulate CAS conflict: 0 rows returned because another tab already saved
     mockRpc.mockResolvedValueOnce({ data: [], error: null });
+    const serverPlan: EventPlan = {
+      ...INITIAL_EVENT_PLAN,
+      version: 3,
+      guestCount: 999,
+      updatedAt: new Date().toISOString(),
+    };
+    mockGetUser.mockResolvedValueOnce({ data: { user: { id: 'usr-1', email: 'a@b.c' } }, error: null });
+    mockMaybeSingle.mockResolvedValueOnce({
+      data: { id: 'cloud-event-123', plan: serverPlan, revision: 5 },
+      error: null,
+    });
 
     const cloudWrapper = ({ children }: { children: React.ReactNode }) => (
       <EventPlanProvider
@@ -458,8 +470,49 @@ describe('EventPlanContext Canonical State & Manual Mutations', () => {
         type: 'UPDATE_GUEST_COUNT',
         guestCount: 350,
       });
+      // Let the rejected RPC and the recovery fetch resolve
+      await new Promise((resolve) => setTimeout(resolve, 0));
     });
 
-    expect(result.current.error).toContain('CAS Conflict');
+    // The optimistic edit is rolled back and the server state adopted instead of overwriting it
+    expect(result.current.plan.guestCount).toBe(999);
+    expect(result.current.plan.version).toBe(3);
+    expect(result.current.revision).toBe(5);
+    expect(result.current.error).toContain('updated in another tab or device');
+  });
+
+  it('serializes back-to-back cloud writes without dropping the second edit', async () => {
+    mockRpc.mockClear();
+    // Both writes confirm; each returns the server's post-increment revision
+    mockRpc
+      .mockResolvedValueOnce({ data: [{ id: 'cloud-event-123', revision: 7 }], error: null })
+      .mockResolvedValueOnce({ data: [{ id: 'cloud-event-123', revision: 8 }], error: null });
+
+    const cloudWrapper = ({ children }: { children: React.ReactNode }) => (
+      <EventPlanProvider
+        persistToLocalStorage={false}
+        initialEventId="cloud-event-123"
+        initialRevision={6}
+      >
+        {children}
+      </EventPlanProvider>
+    );
+
+    const { result } = renderHook(() => useEventPlan(), { wrapper: cloudWrapper });
+
+    await act(async () => {
+      result.current.dispatchMutation({ type: 'UPDATE_GUEST_COUNT', guestCount: 350 });
+      result.current.dispatchMutation({ type: 'UPDATE_TARGET_BUDGET', totalCap: 900000 });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    // The second write expects the revision after the first, so neither false-conflicts
+    expect(mockRpc).toHaveBeenCalledTimes(2);
+    expect(mockRpc.mock.calls[0][1].p_expected_version).toBe(6);
+    expect(mockRpc.mock.calls[1][1].p_expected_version).toBe(7);
+    expect(result.current.plan.guestCount).toBe(350);
+    expect(result.current.plan.totalCap).toBe(900000);
+    expect(result.current.revision).toBe(8);
+    expect(result.current.error).toBeNull();
   });
 });

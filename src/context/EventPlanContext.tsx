@@ -26,12 +26,18 @@ export interface EventPlanContextType {
   clearError: () => void;
   dispatchMutation: (mutation: PlanMutation) => MutationResult;
   dispatchMutations: (mutations: PlanMutation[]) => MutationResult;
-  applyServerProposal: (newPlan: EventPlan, baseVersion: number, newRevision?: number) => MutationResult;
+  applyServerProposal: (newPlan: EventPlan, baseVersion: number) => MutationResult;
   resetPlan: () => void;
   signOut: () => Promise<void>;
 }
 
 const EventPlanContext = createContext<EventPlanContextType | null>(null);
+
+function eventRowRevision(value: unknown): number | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const revision = (value as Record<string, unknown>).revision;
+  return typeof revision === 'number' ? revision : null;
+}
 
 const STORAGE_KEY = 'celebration_copilot_event_plan';
 
@@ -70,41 +76,78 @@ export function EventPlanProvider({
     revisionRef.current = revision;
   }, [revision]);
 
+  const fetchServerState = useCallback(async () => {
+    try {
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return null;
+
+      const { data, error: fetchErr } = await supabase
+        .from('events')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      const email = user.email || null;
+      if (fetchErr || !data) return { email, event: null };
+      const parsed = EventPlanSchema.safeParse(data.plan);
+      if (!parsed.success) return { email, event: null };
+      return { email, event: { id: data.id, plan: parsed.data, revision: data.revision } };
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const adoptServerState = useCallback(
+    (server: { id: string; plan: EventPlan; revision: number }) => {
+      planRef.current = server.plan;
+      revisionRef.current = server.revision;
+      setEventId(server.id);
+      setPlan(server.plan);
+      setRevision(server.revision);
+    },
+    []
+  );
+
+  // Roll back a failed optimistic write, then adopt the authoritative server state.
+  const recoverFromCasConflict = useCallback(
+    async (snapshotPlan: EventPlan, snapshotRevision: number, isProposal: boolean) => {
+      planRef.current = snapshotPlan;
+      revisionRef.current = snapshotRevision;
+      setPlan(snapshotPlan);
+      setRevision(snapshotRevision);
+
+      let baseVersion = snapshotPlan.version;
+      const server = await fetchServerState();
+      if (server?.event) {
+        adoptServerState(server.event);
+        baseVersion = server.event.plan.version;
+      }
+
+      if (isProposal && typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('celebration_copilot_proposal_conflict', { detail: { baseVersion } })
+        );
+      }
+      setError(
+        'This plan was updated in another tab or device. Your latest change was not saved, and the plan has been refreshed to the latest version.'
+      );
+    },
+    [fetchServerState, adoptServerState]
+  );
+
   // Sync session & authoritative event from Supabase on client mount
   useEffect(() => {
     let isMounted = true;
 
     async function loadSupabaseSession() {
       if (typeof window === 'undefined') return;
-      try {
-        const supabase = createClient();
-        const { data: { user } } = await supabase.auth.getUser();
-
-        if (user && isMounted) {
-          setUserEmail(user.email || null);
-
-          // Fetch user's authoritative event from PostgreSQL
-          const { data, error: fetchErr } = await supabase
-            .from('events')
-            .select('*')
-            .eq('user_id', user.id)
-            .order('created_at', { ascending: false })
-            .limit(1)
-            .maybeSingle();
-
-          if (!fetchErr && data && isMounted) {
-            const parsed = EventPlanSchema.safeParse(data.plan);
-            if (parsed.success) {
-              planRef.current = parsed.data;
-              revisionRef.current = data.revision;
-              setPlan(parsed.data);
-              setEventId(data.id);
-              setRevision(data.revision);
-            }
-          }
-        }
-      } catch {
-        // Supabase unconfigured or offline
+      const server = await fetchServerState();
+      if (server && isMounted) {
+        setUserEmail(server.email);
+        if (server.event) adoptServerState(server.event);
       }
     }
 
@@ -113,7 +156,7 @@ export function EventPlanProvider({
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [fetchServerState, adoptServerState]);
 
   // Load a persisted plan after mount. Reading in the initial state instead would
   // render different content than the server HTML and cause a hydration mismatch.
@@ -192,7 +235,14 @@ export function EventPlanProvider({
           return { success: false, error: errMsg };
         }
 
+        // The revision advances optimistically so back-to-back writes serialize against
+        // each other; the server increments by exactly 1 per write, so a confirmed write
+        // always matches. A failed or conflicted write rolls the advance back through
+        // recoverFromCasConflict, so it never survives a rejection.
+        const cloudSync = typeof window !== 'undefined' && eventId;
         const nextRevision = currentRevision + 1;
+        const snapshotPlan = planRef.current;
+        const snapshotRevision = currentRevision;
 
         // Synchronously update ref so subsequent calls in the same tick read fresh state
         planRef.current = validation.data;
@@ -204,7 +254,7 @@ export function EventPlanProvider({
         setError(null);
 
         // 7. Single async sync to Supabase if authenticated and eventId exists
-        if (typeof window !== 'undefined' && eventId) {
+        if (cloudSync) {
           try {
             const supabase = createClient();
             supabase
@@ -217,7 +267,14 @@ export function EventPlanProvider({
                 if (syncErr) {
                   setError(`Remote sync error: ${syncErr.message}`);
                 } else if (!rpcData || (Array.isArray(rpcData) && rpcData.length === 0)) {
-                  setError('CAS Conflict: The remote event was modified concurrently. Please refresh.');
+                  recoverFromCasConflict(snapshotPlan, snapshotRevision, false);
+                } else {
+                  const confirmedRevision = eventRowRevision(Array.isArray(rpcData) ? rpcData[0] : rpcData);
+                  // Never rewind: a later write may already have advanced past this confirmation
+                  if (confirmedRevision !== null && confirmedRevision > revisionRef.current) {
+                    revisionRef.current = confirmedRevision;
+                    setRevision(confirmedRevision);
+                  }
                 }
               });
           } catch {
@@ -235,7 +292,7 @@ export function EventPlanProvider({
         return { success: false, error: message };
       }
     },
-    [eventId]
+    [eventId, recoverFromCasConflict]
   );
 
   /**
@@ -251,7 +308,7 @@ export function EventPlanProvider({
    * and optimistic concurrency verification against baseVersion.
    */
   const applyServerProposal = useCallback(
-    (newPlan: EventPlan, baseVersion: number, newRevision?: number): MutationResult => {
+    (newPlan: EventPlan, baseVersion: number): MutationResult => {
       // 1. Client-Side Boundary Validation: Never trust server responses implicitly
       const validation = EventPlanSchema.safeParse(newPlan);
       if (!validation.success) {
@@ -267,9 +324,14 @@ export function EventPlanProvider({
         return { success: false, error: errMsg };
       }
 
-      // 3. Commit state atomically
+      // 3. Commit state atomically. The revision advances optimistically so back-to-back
+      // writes serialize against each other; a failed or conflicted write rolls the
+      // advance back through recoverFromCasConflict, so it never survives a rejection.
       const currentRevision = revisionRef.current;
-      const nextRevision = newRevision !== undefined ? newRevision : currentRevision + 1;
+      const cloudSync = typeof window !== 'undefined' && eventId;
+      const nextRevision = currentRevision + 1;
+      const snapshotPlan = planRef.current;
+      const snapshotRevision = currentRevision;
 
       planRef.current = validation.data;
       revisionRef.current = nextRevision;
@@ -279,7 +341,7 @@ export function EventPlanProvider({
       setError(null);
 
       // 4. Async sync approved plan to Supabase if authenticated and eventId exists
-      if (typeof window !== 'undefined' && eventId) {
+      if (cloudSync) {
         try {
           const supabase = createClient();
           supabase
@@ -292,7 +354,14 @@ export function EventPlanProvider({
               if (syncErr) {
                 setError(`Remote sync error: ${syncErr.message}`);
               } else if (!rpcData || (Array.isArray(rpcData) && rpcData.length === 0)) {
-                setError('CAS Conflict: The remote event was modified concurrently. Please refresh.');
+                recoverFromCasConflict(snapshotPlan, snapshotRevision, true);
+              } else {
+                const confirmedRevision = eventRowRevision(Array.isArray(rpcData) ? rpcData[0] : rpcData);
+                // Never rewind: a later write may already have advanced past this confirmation
+                if (confirmedRevision !== null && confirmedRevision > revisionRef.current) {
+                  revisionRef.current = confirmedRevision;
+                  setRevision(confirmedRevision);
+                }
               }
             });
         } catch {
@@ -302,7 +371,7 @@ export function EventPlanProvider({
 
       return { success: true, plan: validation.data };
     },
-    [eventId]
+    [eventId, recoverFromCasConflict]
   );
 
   const resetPlan = useCallback(() => {
